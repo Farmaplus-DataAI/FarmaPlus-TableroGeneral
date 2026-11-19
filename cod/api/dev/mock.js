@@ -1,0 +1,88 @@
+/* =====================================================================
+   Servidor de prueba (mock) del Tablero General — SIN DW, datos inventados.
+   Sirve el front (public/) y responde /api/* con la MISMA FORMA que la API real.
+   Sin dependencias: solo Node.
+
+   Uso:   node cod/api/dev/mock.js [carpeta-public] [puerto]
+          node cod/api/dev/mock.js cod/api/public 3999
+
+   Variables para probar estados del front:
+     MOCK_DEMORA=800        ms de espera en cada respuesta (ver esqueletos)
+     MOCK_ENTORNO=pre       muestra el cartel PREPRODUCCIÓN
+     MOCK_ACTUALIZANDO=1    /api/estado informa "actualizando"
+     MOCK_SIN_CONEXION=1    /api/estado informa "sin_conexion"
+     MOCK_FALLA=1           /api/kpis responde 503 (como cuando el DW no responde)
+
+   Contrato (resumen) — mismas formas y nombres que el Tablero Gerencial:
+     GET /api/estado    → { estado: 'conectado'|'actualizando'|'sin_conexion', entorno: 'prod'|'pre',
+                            datosDe, ultimoOk, ultimoFallo }          (no toca la base)
+                          el mock agrega mock:true para que el pie lo avise
+     GET /api/filtros   → { actualizado, ultimoDato, origen[], sucursal[{id,nombre,tipo}], canal[], responsable[] }
+                          actualizado = último día cerrado (el front arma el rango por defecto:
+                          del 1° de ese mes hasta ese día). Listas de textos; "" = todas.
+     GET /api/kpis?desde=AAAA-MM-DD&hasta=AAAA-MM-DD&origen=&sucursal=&canal=&responsable=
+                        origen y sucursal aceptan varios valores separados por coma (ej. sucursal=101,105)
+                        → { desde, hasta, metricas:{ unidades, venta, tickets, promedio }, diario[] }
+         El rango desde–hasta filtra TODO el tablero (KPIs, matriz y evolutivo), igual que en
+         Power BI (confirmado con el usuario el 18/11/2026).
+         cada métrica: { valor, ayer, var:{ mmaaHist, mmaa, ma, meta1, meta3 } }   (null = no aplica)
+         diario:       { fecha, semana, venta, unidades, tickets }
+     Errores: { error: 'texto para el usuario' } con 500 / 503, igual que el Gerencial.
+
+     GET /api/resumen   → tarjeta del FarmaPlus Data Hub. MISMA FORMA que el Gerencial, así el hub
+                          la usa sin cambios. Lo pide el servidor del hub (sin CORS).
+                          { actualizado: '2026-11-18T13:05:00-03:00',   hora AR de los datos
+                            periodo: '2026-11',                          mes de la vista por defecto
+                            ventaMes, variacion,                         venta $ del mes y var% MMAA (1 decimal)
+                            tickets, ticketPromedio,
+                            mesParcial: true,                            el mes todavía no cerró
+                            meses: [{ mes:'2025-12', unidades, unidadesAnt }, …12 meses, del más viejo al actual] }
+                          Números sin formato, fechas ISO, null si falta.
+                          Son los números de la vista por defecto del tablero (mes del último día
+                          cerrado, origen Plex): tienen que coincidir con /api/kpis.
+                          En la API real: guardado 5 min, nunca espera al DW (corta a los 4,5 s),
+                          y si falla devuelve el último resumen bueno; sin ninguno, 500 { error }.
+   ===================================================================== */
+'use strict';
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+// Los datos inventados y la respuesta de cada ruta viven en datos-mock.js (los comparte con el demo).
+const { responder } = require('./datos-mock');
+
+const PUBLIC = path.resolve(process.argv[2] || path.join(__dirname, '..', 'public'));
+const PORT = Number(process.argv[3] || process.env.PORT || 3999);
+const DEMORA = Number(process.env.MOCK_DEMORA || 350);
+const ENV = {
+  entorno: process.env.MOCK_ENTORNO || 'prod',
+  actualizando: process.env.MOCK_ACTUALIZANDO === '1',
+  sinConexion: process.env.MOCK_SIN_CONEXION === '1',
+  falla: process.env.MOCK_FALLA === '1',
+};
+
+/* ── Servidor ─────────────────────────────────────────────────────── */
+const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.woff2': 'font/woff2' };
+
+function json(res, code, body) { res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(body)); }
+
+const server = http.createServer((req, res) => {
+  const url = new URL(req.url, 'http://localhost');
+  const p = url.pathname;
+  if (p.startsWith('/api/')) {
+    return setTimeout(() => { const r = responder(p, url.searchParams, ENV); json(res, r.status, r.body); }, DEMORA);
+  }
+  // archivos estáticos (sin salir de PUBLIC)
+  const rel = decodeURIComponent(p.endsWith('/') ? p + 'index.html' : p);
+  const file = path.resolve(PUBLIC, '.' + rel);
+  if (!file.startsWith(PUBLIC + path.sep)) { res.writeHead(403); return res.end(); }
+  fs.readFile(file, (err, buf) => {
+    if (err) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('No encontrado'); }
+    res.writeHead(200, { 'Content-Type': TIPOS[path.extname(file).toLowerCase()] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
+    res.end(buf);
+  });
+});
+
+server.listen(PORT, '0.0.0.0', () => {
+  console.log(`Mock Tablero General en http://localhost:${PORT}  (sirve ${PUBLIC})`);
+  console.log('Desde el celular: http://<IP del Wi-Fi de esta PC>:' + PORT);
+});

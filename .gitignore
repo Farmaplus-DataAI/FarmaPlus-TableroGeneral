@@ -1,0 +1,29 @@
+# Credenciales: el .env vive solo en el servidor, nunca en el repo.
+.env
+.env.*
+!.env.example
+
+# Dependencias y logs
+node_modules/
+*.log
+
+# Backups que quedan al editar en el servidor
+*.bak
+*.bak_*
+
+# Resultados de consultas y exports de Power BI: pueden tener datos de ventas o personas
+inf/
+
+# Capturas de Power BI usadas para la maqueta: tienen números reales de venta
+**/uploads/pasted-*
+# La maqueta original de Claude Design trae números transcriptos de esas capturas: queda solo en la PC
+cod/maquetas/*/*.dc.html
+cod/maquetas/*/.thumbnail
+
+# Archivo de demostración: se genera con node cod/api/dev/armar-demo.js
+demo/
+
+# Archivos que agregan Windows y OneDrive
+desktop.ini
+Thumbs.db
+.DS_Store
