@@ -51,6 +51,9 @@
   --ch-grid:rgba(14,26,46,.06); --ch-base:rgba(14,26,46,.14); --ch-ref:rgba(14,26,46,.22); --ch-sep:rgba(14,26,46,.13);
   --ch-we:rgba(14,26,46,.028); --ch-hov:rgba(255,255,255,.62); --ch-hov-line:rgba(255,255,255,.95);
   --ch-x:#3A475C; --ch-sem:#7A869A; --ch-punto:#FFFFFF;
+  /* semáforo de cumplimiento (fondo suave + texto) y columna fija de la tabla */
+  --s-pos-bg:rgba(14,124,95,.11); --s-amb-bg:rgba(217,154,43,.16); --s-neg-bg:rgba(196,42,60,.10); --s-amb:#9A6514;
+  --fija-bg:rgba(248,250,253,.96); --fila-n0:rgba(14,26,46,.035);
   /* forma y movimiento */
   --sans:'Geist',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
   --mono:'Geist Mono',ui-monospace,'Cascadia Mono',Consolas,monospace;
@@ -82,6 +85,8 @@
   --ch-grid:rgba(255,255,255,.07); --ch-base:rgba(255,255,255,.16); --ch-ref:rgba(255,255,255,.28); --ch-sep:rgba(255,255,255,.14);
   --ch-we:rgba(255,255,255,.025); --ch-hov:rgba(255,255,255,.07); --ch-hov-line:rgba(255,255,255,.20);
   --ch-x:#C5CEDD; --ch-sem:#8C99B0; --ch-punto:#0E1628;
+  --s-pos-bg:rgba(61,211,159,.14); --s-amb-bg:rgba(240,180,76,.16); --s-neg-bg:rgba(255,116,134,.14); --s-amb:#F0B44C;
+  --fija-bg:rgba(19,27,46,.97); --fila-n0:rgba(255,255,255,.035);
 }
 
 /* ── Base ────────────────────────────────────────────── */
@@ -341,6 +346,140 @@ button{font-family:inherit;color:inherit}
 @keyframes trazo{to{stroke-dashoffset:0}}
 @keyframes aparecer{from{opacity:0}}
 
+/* ── Cumplimiento ────────────────────────────────────── */
+.cump-acc{display:flex;align-items:center;gap:6px}
+/* Interruptor S/K (estilo iOS) */
+.switch{display:inline-flex;align-items:center;gap:9px;border:0;background:transparent;font-size:12.5px;font-weight:500;color:var(--ink2);cursor:pointer;padding:4px 6px;border-radius:8px;transition:color .15s,transform .12s var(--ease-out)}
+.switch:hover{color:var(--ink)}
+.switch .sw{position:relative;width:34px;height:20px;border-radius:999px;background:var(--seg);box-shadow:inset 0 0 0 1px var(--line);transition:background .2s var(--ease-out)}
+.switch .sw i{position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .25s var(--ease-out)}
+.switch.on{color:var(--ink)}
+.switch.on .sw{background:var(--acento)}
+.switch.on .sw i{transform:translateX(14px)}
+/* Semáforo */
+.vp{display:inline-flex;justify-content:flex-end;align-items:center;min-width:64px;padding:3px 8px;border-radius:7px;font-size:12.5px;font-weight:600;white-space:nowrap}
+.vp.pos{color:var(--pos);background:var(--s-pos-bg)}
+.vp.amb{color:var(--s-amb);background:var(--s-amb-bg)}
+.vp.neg{color:var(--neg);background:var(--s-neg-bg)}
+.vp.nul{color:var(--nulo);background:transparent}
+/* Barra de avance contra la Meta 1 (la marca es el 100 %) */
+.av{display:flex;flex-direction:column;gap:6px;width:100%}
+.av-riel{position:relative;height:8px;border-radius:999px;background:var(--seg);overflow:visible}
+.av-bar{height:100%;border-radius:999px;background:var(--pos);transition:width .6s var(--ease-out)}
+.av-bar.amb{background:var(--warn)}.av-bar.neg{background:var(--neg)}
+.av-meta{position:absolute;left:83.333%;top:-3px;width:2px;height:14px;border-radius:2px;background:var(--ink)}
+.av-txt{font-size:12px;color:var(--ink4)}
+.av-txt b{color:var(--ink);font-weight:600}
+/* Total compañía */
+.ctot{display:grid;grid-template-columns:1fr 1fr;gap:0}
+.ctot-m{display:flex;flex-direction:column;gap:10px;padding:26px 30px}
+.ctot-m+.ctot-m{border-left:1px solid var(--line2)}
+.ctot-v{font-size:52px;font-weight:600;letter-spacing:-.04em;line-height:1;background:var(--hero-txt);-webkit-background-clip:text;background-clip:text;color:transparent}
+.ctot-v small{font-size:20px;letter-spacing:-.01em}
+.ctot-obj{font-size:13px;color:var(--ink2)}
+.ctot-metas{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:2px}
+.ctot-meta{display:inline-flex;align-items:center;gap:7px}
+/* Tarjetas por zonal (tocar = filtrar) */
+.cz-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;margin-top:14px}
+.cz{display:flex;flex-direction:column;gap:10px;padding:18px 20px;text-align:left;cursor:pointer;font:inherit;color:inherit;transition:transform .12s var(--ease-out),box-shadow .2s}
+.cz:hover{box-shadow:var(--glass-spec),var(--glass-shadow),0 0 0 1px color-mix(in srgb,var(--acento) 30%,transparent)}
+.cz:active{transform:scale(.98)}
+.cz.on{box-shadow:var(--glass-spec),var(--glass-shadow),0 0 0 2px var(--acento)}
+.cz-cab{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.cz-cab b{font-size:14px;font-weight:600}
+.cz-v{font-size:24px;font-weight:600;letter-spacing:-.02em}
+.cz-pills{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.cz-pills .lbl{margin-left:4px}
+.cz-pills .lbl:first-child{margin-left:0}
+/* Tabla zonal › tienda › línea › clase */
+.ct{overflow-x:auto;overscroll-behavior-x:contain}
+.ct-in{min-width:980px}
+.ct-g{display:grid;grid-template-columns:minmax(240px,2.3fr) minmax(0,1.05fr) repeat(3,minmax(0,.9fr)) minmax(0,1.15fr) repeat(3,minmax(0,.9fr));gap:8px;align-items:center}
+.ct-grupos{padding:14px 20px 0}
+.ct-grupo{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink4);text-align:center;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.ct-cab{padding:8px 20px 10px;border-bottom:1px solid var(--line2)}
+.ct-th{border:0;background:transparent;padding:4px 0;font-family:var(--mono);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink4);text-align:right;cursor:pointer;white-space:nowrap}
+span.ct-th{cursor:default}
+.ct-th.izq{text-align:left}
+.ct-th.on,.ct-th:hover{color:var(--ink)}
+.ct-fila{padding:0 20px;min-height:44px;border-top:1px solid var(--line2);transition:background .15s}
+.ct-fila:hover{background:var(--fila-hover)}
+.ct-fila>.vp{justify-self:end}
+.ct-n{text-align:right;font-size:13.5px;font-weight:500;white-space:nowrap}
+.ct-nom{display:flex;align-items:center;gap:8px;min-width:0;padding:10px 0 10px calc(var(--nivel,0) * 20px);border:0;background:transparent;font:inherit;color:inherit;text-align:left;cursor:pointer;position:sticky;left:0;z-index:1}
+.ct-nom.hoja{cursor:default;padding-left:calc(var(--nivel,0) * 20px + 20px)}
+.ct-nom .chev{flex:none;color:var(--ink3);transition:transform .2s var(--ease-out)}
+.ct-fila.abierta>.ct-nom .chev{transform:rotate(90deg)}
+.ct-txt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ct-tag{flex:none;display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:5px;font-family:var(--mono);font-size:10px;color:var(--ink2);background:var(--seg)}
+.ct-tag.k{color:var(--s-amb);background:var(--s-amb-bg)}
+.ct-fila.n0{background:var(--fila-n0)}
+.ct-fila.n0 .ct-txt,.ct-fila.n0 .ct-n{font-weight:700}
+.ct-fila.n1 .ct-txt{font-weight:600}
+.ct-fila.n3 .ct-txt,.ct-fila.n3 .ct-n{font-size:12.5px;color:var(--ink2)}
+.ct-total{border-top:1px solid var(--line);font-weight:700}
+.ct-total .ct-txt,.ct-total .ct-n{font-weight:700}
+.nota .ct-tag{vertical-align:middle}
+@media (max-width:1100px){.ct-nom{background:var(--fija-bg)}}   /* si la tabla se desplaza de costado, el nombre queda fijo y tapa */
+
+/* ── Tabla reutilizable (resto de las pantallas) ─────── */
+.ct-th.cen{text-align:center}
+.ct-nom.plano{padding-left:0}
+.ct-t{font-size:13px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
+.ct-c{display:flex;justify-content:center}
+.ct-txt small{display:block;font-size:11.5px;font-weight:400;color:var(--ink4);overflow:hidden;text-overflow:ellipsis}
+.ct-vacio{font-style:italic;color:var(--ink3)}
+.ct-fila.alta{min-height:54px}
+.vt{text-align:right;font-size:13px;font-weight:600;white-space:nowrap}
+.vt.pos{color:var(--pos)}.vt.neg{color:var(--neg)}.vt.nul{color:var(--nulo)}
+.vg{font-size:17px;font-weight:600;white-space:nowrap}
+.vg.pos{color:var(--pos)}.vg.neg{color:var(--neg)}.vg.nul{color:var(--nulo)}
+.ct-ib{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.ct-barra{width:100%;max-width:120px;height:4px;border-radius:2px;background:var(--seg);overflow:hidden}
+.ct-barra i{display:block;height:100%;border-radius:2px;background:var(--c-v)}
+.spark{display:block}
+/* Mes a mes */
+.mm-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.mm{padding:20px 22px 12px}
+.mm-cab{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:6px}
+.mm-cab b{display:block;font-size:15px;font-weight:600}
+.mm-cab span{font-size:12.5px;color:var(--ink4)}
+.mm-ytd{display:flex;align-items:center;gap:8px;padding:6px 12px;border-radius:12px;background:var(--seg)}
+.mm-svg{width:100%;height:auto;display:block;overflow:visible}
+/* Buscador de productos */
+.bus-g{display:grid;grid-template-columns:minmax(280px,.9fr) minmax(0,2.1fr);gap:16px;align-items:start}
+.bus-lista{padding:16px;position:sticky;top:130px}
+.bus-cuenta{display:flex;justify-content:space-between;padding:2px 4px 8px}
+.prod-lista{display:flex;flex-direction:column;gap:2px;max-height:520px;overflow-y:auto;overscroll-behavior:contain}
+.prod-item{display:grid;grid-template-columns:1fr auto;gap:2px 10px;text-align:left;padding:10px;border:0;border-radius:12px;background:transparent;cursor:pointer;font:inherit;color:inherit;transition:background .15s,transform .12s var(--ease-out)}
+.prod-item:hover{background:var(--hover)}
+.prod-item.on{background:var(--sel-bg);box-shadow:inset 3px 0 0 var(--acento)}
+.prod-item:active{transform:scale(.98)}
+.pi-d{font-size:13.5px;font-weight:600;grid-column:1}
+.pi-s{font-size:11.5px;color:var(--ink4);grid-column:1}
+.pi-u{grid-column:2;grid-row:1/3;align-self:center;font-size:12.5px;font-weight:600;color:var(--ink2);white-space:nowrap}
+.bus-det{display:flex;flex-direction:column;gap:16px;min-width:0}
+.bus-cab{padding:20px 24px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px 28px;align-items:center}
+.bus-cab b{display:block;font-size:20px;font-weight:600;letter-spacing:-.01em;margin-top:4px}
+.bus-kpis{display:flex;flex-wrap:wrap;gap:12px 26px}
+.bus-kpis>div{display:flex;flex-direction:column;gap:4px}
+.bus-kpis b{font-size:18px;margin:0}
+.bus-vacio{padding:48px 24px;text-align:center}
+.bus-vacio b{display:block;font-size:17px;margin-bottom:6px}
+.bus-vacio p{margin:0 auto 14px;max-width:44ch;color:var(--ink2);font-size:14px}
+.bus-vacio .btn{display:inline-flex}
+/* Productos */
+.tablas-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.sub-tit{font-size:13.5px;font-weight:600;margin:0 0 10px 4px}
+.sub-tit.neg{color:var(--neg)}.sub-tit.pos{color:var(--pos)}
+.dv{padding:14px 20px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:36px}
+.dv-fila{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,2fr) 70px;gap:12px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line2)}
+.dv-n{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dv-b{position:relative;height:10px}
+.dv-b::before{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--ch-ref)}
+.dv-b i{position:absolute;top:0;height:100%;border-radius:3px}
+.dv-b i.pos{background:var(--pos)}.dv-b i.neg{background:var(--neg)}
+
 /* ── Vista provisional ───────────────────────────────── */
 .prov-g{margin-top:40px;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:48px;align-items:start}
 .badge{display:inline-flex;align-items:center;gap:7px;padding:4px 9px;border:1px dashed var(--warn);border-radius:6px;font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;color:var(--warn)}
@@ -391,7 +530,7 @@ html.tema-fade,html.tema-fade *{transition:background-color .4s ease,color .4s e
   .seg{order:5;width:100%;overflow-x:auto;scrollbar-width:none}
   .seg::-webkit-scrollbar{display:none}
   .seg-btn{flex:1 0 auto;justify-content:center;padding:7px 10px}
-  .estado .lbl{display:none}
+  .estado .lbl,.estado .txt{display:none}   /* en celular el estado es solo el punto de color (el detalle, en el título) */
   .btn .txt{display:none}
   .btn{padding:0 10px}
   .btn-ico{padding:0}
@@ -438,6 +577,27 @@ html.tema-fade,html.tema-fade *{transition:background-color .4s ease,color .4s e
   .mtx-card-fila .celda{flex-direction:row;align-items:center;gap:10px}
   .mtx-card-pie{display:flex;justify-content:space-between;padding-top:10px;font-size:14px;color:var(--ink5)}
   .evo{padding:16px 14px 14px}
+  .ctot{grid-template-columns:1fr}
+  .ctot-m{padding:20px 18px}
+  .ctot-m+.ctot-m{border-left:0;border-top:1px solid var(--line2)}
+  .ctot-v{font-size:40px}
+  .cz-grid{grid-template-columns:1fr 1fr;gap:10px}
+  .cz{padding:14px}
+  .cz-v{font-size:19px}
+  .vp{min-width:54px;font-size:12px;padding:3px 6px}
+  .ct-g{grid-template-columns:minmax(170px,1.6fr) repeat(8,minmax(72px,1fr))}
+  .ct-in{min-width:820px}
+  .ct-fila,.ct-cab,.ct-grupos{padding-left:0;padding-right:12px}
+  .ct-nom{background:var(--fija-bg);padding-left:calc(var(--nivel,0) * 12px + 10px);box-shadow:6px 0 10px -8px rgba(0,0,0,.25)}
+  .ct-nom.hoja{padding-left:calc(var(--nivel,0) * 12px + 30px)}
+  .sec-cab{flex-wrap:wrap}
+  .ct-nom.plano{padding-left:10px}
+  .mm-grid,.tablas-2,.bus-g{grid-template-columns:1fr}
+  .mm{padding:16px 14px 8px}
+  .bus-lista{position:static}
+  .prod-lista{max-height:280px}
+  .dv{grid-template-columns:1fr;padding:10px 14px}
+  .cump-acc{flex-wrap:wrap}
   .prov-g{grid-template-columns:1fr;gap:28px;margin-top:24px}
   .prov-g h1{font-size:30px}
   .rayado{height:220px}
@@ -548,12 +708,15 @@ const SANS = "Geist, system-ui, 'Segoe UI', sans-serif";
 const MONO = "'Geist Mono', ui-monospace, Consolas, monospace";
 const MOSTRAR_VALIDACION = true;   // marcas «pendiente de validación»
 
+/* Estructura propuesta en el relevamiento (24/11): Dashboard + 3 bloques que reúnen las páginas del Power BI.
+   [id, nombre, páginas del Power BI que reemplaza]. Geolocalización e Info Farmacias: a decidir. */
 const SECTIONS = [
-  { id: 'resumen', label: 'Resumen', subs: [['dashboard', 'Dashboard', '0. Dashboard'], ['resumen-kpi', 'Resumen KPI', 'Resumen KPI']] },
-  { id: 'surtido', label: 'Surtido', subs: [['categorias', 'Categorías', 'Categorias'], ['producto', 'Producto', 'Producto'], ['laboratorio', 'Laboratorio', 'Laboratorio']] },
-  { id: 'tiendas', label: 'Tiendas', subs: [['bench-tiendas', 'Bench Tiendas', 'Bench Tiendas'], ['bench-tienda-cat', 'Benchmark Tienda/Cat.', 'Benchmark Tienda/Cat...'], ['bench-tienda-prod', 'Bench Tienda/Producto', 'Bench Tienda/Producto'], ['objetivos', 'Objetivos x Tienda', 'Objetivos x Tienda'], ['geo', 'Geolocalización', 'Geolocalización'], ['info', 'Info Farmacias', 'Info Farmacias']] },
-  { id: 'maestros', label: 'Datos maestros', subs: [['mdm', 'MDM', 'MDM']] },
+  { id: 'dashboard', label: 'Dashboard', subs: [['dashboard', 'Dashboard', '0. Dashboard'], ['mes-a-mes', 'Mes a mes', 'Resumen KPI']] },
+  { id: 'cumplimiento', label: 'Cumplimiento', subs: [['cumplimiento', 'Por zonal y tienda', 'Objetivos x Tienda']] },
+  { id: 'benchmark', label: 'Benchmark', subs: [['ranking', 'Ranking de tiendas', 'Bench Tiendas · Benchmark Tienda/Catman'], ['buscador', 'Buscador de productos', 'Bench Tienda/Producto']] },
+  { id: 'producto', label: 'Producto y laboratorio', subs: [['productos', 'Productos', 'Producto'], ['laboratorio', 'Laboratorio', 'Laboratorio'], ['categorias', 'Categorías', 'MDM · Categorias']] },
 ];
+const HECHAS = new Set(['dashboard', 'mes-a-mes', 'cumplimiento', 'ranking', 'buscador', 'productos', 'laboratorio', 'categorias']);   // prototipos armados
 
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const MESES_C = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
@@ -563,6 +726,17 @@ const DOW = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
 const INFO = {
   lectura: '<b>Resumen del período elegido.</b><ul><li><b>Venta $</b>: venta neta en millones de pesos.</li><li><b>Var% MMAA</b>: variación contra el mismo período del año anterior.</li><li><b>Ayer</b>: el último día con datos del rango elegido.</li></ul>',
   matriz: '<b>Cada métrica comparada contra distintas referencias.</b><ul><li><b>Var% MMAA</b>: contra el mismo período del año anterior.</li><li><b>Var% MA</b>: contra el mes anterior.</li><li><b>Var% Meta1 / Meta3</b>: contra los objetivos.</li><li><b>Históricas</b>: definición a confirmar.</li></ul>Las microbarras muestran la variación en escala ±50 %. El punto naranja marca definiciones pendientes de validar con el área.',
+  cumpTotal: '<b>Cómo viene la compañía contra sus metas</b> en el rango elegido.<ul><li><b>Meta 1, 2 y 3</b>: objetivos escalonados, cada uno más exigente que el anterior. Los tres son oficiales.</li><li>Se muestran <b>pesos y unidades</b> porque pueden ir en sentidos distintos.</li><li>Tocá un zonal para filtrar todo el tablero por sus tiendas; tocalo de nuevo para sacar el filtro.</li></ul>',
+  cumpTabla: '<b>Variación contra cada meta</b>, de zonal a tienda, línea y clase. Tocá una fila para abrirla y un encabezado para ordenar.<ul><li><b>Verde</b>: llegó a la meta. <b>Ámbar</b>: hasta 2 % abajo. <b>Rojo</b>: más de 2 % abajo (mismo criterio que el Gerencial).</li><li><b>«—»</b>: esa fila no tiene meta (por ejemplo, Alimentos y Bebidas no tiene meta en unidades).</li><li>La variación de una fila compara solo lo que tiene meta.</li></ul>',
+  mesAMes: '<b>Cómo viene cada mes del año contra el mismo mes del año anterior</b> (página Resumen KPI).<ul><li><b>YTD</b>: de enero hasta la fecha, contra el mismo tramo del año anterior.</li><li><b>Unidades sin kiosco</b>: como en el Power BI.</li><li>En el Power BI el gráfico de Tickets está vacío: acá se muestra.</li></ul>Los filtros de origen, sucursal, canal y responsable aplican; el año sale del filtro Fecha.',
+  ranking: '<b>Cómo vende cada tienda</b> (Bench Tiendas).<ul><li>Variación contra la <b>semana anterior</b>, el <b>mes anterior</b>, el <b>año anterior</b> y la <b>Meta 1</b>.</li><li><b>Ticket promedio</b>, <b>pesos por unidad</b> y <b>unidades por ticket</b>: cómo es la venta, no solo cuánto.</li><li>Elegí <b>Unidades o Pesos</b> y filtrá por <b>cluster</b> para comparar tiendas parecidas.</li></ul>',
+  catman: '<b>Cómo se mueve cada clase</b> (Benchmark Tienda/Catman): unidades y pesos contra la semana y el mes anterior, para las tiendas filtradas.',
+  buscador: '<b>Cuánto vendió cada tienda de un producto</b> (Bench Tienda/Producto). En el Power BI es una matriz producto × tienda muy pesada; acá se elige el producto y se ven sus tiendas. <b>A validar con los zonales.</b>',
+  productos: '<b>Qué productos suben y cuáles caen</b> contra el año anterior (página Producto), en unidades. Diferencia = unidades del rango menos las del mismo tramo del año anterior.',
+  porFarmacia: '<b>Variación de unidades contra el año anterior</b> por farmacia, de la que más cae a la que más crece.',
+  laboratorio: '<b>Ventas por laboratorio</b>: unidades y pesos del rango, contra el mes y el año anterior, y la evolución de los últimos 12 meses.',
+  categorias: '<b>Ventas por unidad de negocio y clase, mes a mes</b> (MDM y Categorias). Elegí pesos o unidades. Total: los 12 meses; Año ant.: variación contra el mismo período del año anterior.',
+  sk: '<b>Sin kiosco (S/K)</b>: saca de pesos y unidades las clases de kiosco (golosinas, snacks, bebidas, pañuelitos). Qué clases cuentan como kiosco está <b>a confirmar</b> con el área.',
   evolutivo: '<b>Venta $, unidades y tickets día por día</b> dentro del rango elegido.<ul><li><b>Paneles</b>: cada serie con su propia escala.</li><li><b>Índice comparado</b>: cada serie dividida por su promedio (= 100) para comparar tendencias.</li></ul>Sombreado: fin de semana. Línea punteada: cambio de semana. Pasá el mouse (o tocá) un día para ver sus valores.',
 };
 
@@ -613,7 +787,13 @@ const st = {
   f: {},                 // filtros elegidos (desde, hasta, origen, sucursal, canal, responsable); se arman al llegar /api/filtros
   opciones: null, opcError: false, estado: null, busca: '',
   cal: { vista: 'dias', y: 2026, m: 0, sel: null },
-  dash: { data: null, loading: false, error: null },
+  dash: { data: null, loading: false, error: null, firma: null },
+  // Cumplimiento: datos, S/K, filas abiertas del árbol (zonal › tienda › línea) y orden de la tabla
+  cump: { data: null, loading: false, error: null, firma: null },
+  sk: false, abiertos: new Set(), orden: { col: 'venta', dir: -1 },
+  // Resto de las pantallas: datos por pantalla, orden de cada tabla y controles propios
+  v: {}, ordenes: {}, medida: { ranking: 'unidades', categorias: 'venta' }, cluster: '',
+  busq: '', prodSel: null, prodLista: null, prodListaFirma: null,
 };
 if (!CAPTURA) {
   try { const nav = JSON.parse(localStorage.getItem('fp-tg-nav') || '{}'); if (nav.section) st.section = nav.section; if (nav.subs) st.subs = nav.subs; } catch (e) {}
@@ -692,7 +872,7 @@ function pintarEstado() {
   const e = st.estado, el = $('#estado'), txt = $('#estado-txt');
   $('#datos-al').textContent = st.opciones ? fmtFecha(st.opciones.actualizado) : '—';
   if (!e) return;
-  const tipo = st.dash.loading ? 'actualizando' : e.estado;
+  const tipo = st.dash.loading || st.cump.loading || Object.values(st.v).some(x => x.loading) ? 'actualizando' : e.estado;
   const cfg = ESTADOS[tipo]; if (!cfg) return;
   const ayuda = cfg.ayuda(horaCorta(e.datosDe));
   el.className = 'estado ' + cfg.cls;
@@ -731,7 +911,39 @@ async function iniciar() {
     return;
   }
   renderFiltros(); pintarEstado();
-  cargarKpis();
+  renderVista();                 // pide los datos de la pantalla abierta
+}
+
+/* Cada pantalla pide sus datos cuando se abre o cuando cambian los filtros: si la «firma» (filtros con
+   que se pidió) no es la actual, se vuelve a pedir. Así cambiar un filtro en Cumplimiento no recarga el
+   Dashboard hasta que se vuelve a él. */
+const qsFiltros = (extra = {}) => {
+  const q = new URLSearchParams();
+  Object.entries(Object.assign({}, st.f, extra)).forEach(([k, v]) => { if (v != null && v !== '' && v !== false) q.set(k, v === true ? '1' : v); });
+  return q;
+};
+const firmaKpis = () => qsFiltros().toString();
+const firmaCump = () => qsFiltros({ sinKiosco: st.sk }).toString();
+
+// Cumplimiento: /api/cumplimiento (zonal › tienda › línea › clase contra Meta 1, 2 y 3)
+let cumpSeq = 0, cumpCtl = null;
+async function cargarCump() {
+  const id = ++cumpSeq;
+  if (cumpCtl) cumpCtl.abort();
+  cumpCtl = new AbortController();
+  st.cump.firma = firmaCump(); st.cump.loading = true; st.cump.error = null;
+  renderVista(); pintarEstado();
+  try {
+    const data = await api('/api/cumplimiento?' + qsFiltros({ sinKiosco: st.sk }), cumpCtl.signal);
+    if (id !== cumpSeq) return;
+    st.cump.data = data;
+  } catch (e) {
+    if (id !== cumpSeq || e.name === 'AbortError') return;
+    st.cump.error = e.message || 'Error desconocido';
+  }
+  st.cump.loading = false;
+  renderVista();
+  cargarEstado();
 }
 
 // Tarjetas, matriz y evolutivo: /api/kpis (mismo nombre que en el Gerencial)
@@ -740,10 +952,9 @@ async function cargarKpis() {
   const id = ++dashSeq;
   if (dashCtl) dashCtl.abort();
   dashCtl = new AbortController();
-  st.dash.loading = true; st.dash.error = null;
+  st.dash.firma = firmaKpis(); st.dash.loading = true; st.dash.error = null;
   renderVista(); pintarEstado();
-  const q = new URLSearchParams();
-  Object.entries(st.f).forEach(([k, v]) => { if (v != null && v !== '') q.set(k, v); });
+  const q = qsFiltros();
   try {
     const data = await api('/api/kpis?' + q, dashCtl.signal);
     if (id !== dashSeq) return;                      // el usuario cambió los filtros: respuesta vieja
@@ -785,7 +996,8 @@ function aplicarTema(t, animar) {
   if (document.startViewTransition) {        // fundido de toda la pantalla (sin parpadeo)
     HTML.classList.add('vt-tema');
     const vt = document.startViewTransition(cambiar);
-    vt.finished.finally(() => HTML.classList.remove('vt-tema'));
+    vt.ready.catch(() => {});   // si otra transición la corta, el cambio igual se aplica: no es un error
+    vt.finished.catch(() => {}).finally(() => HTML.classList.remove('vt-tema'));
     return;
   }
   HTML.classList.add('tema-fade');           // respaldo: transición de colores
@@ -803,12 +1015,13 @@ function renderNav() {
   $('#nav-sec').innerHTML = SECTIONS.map(s =>
     `<button type="button" class="seg-btn${s.id === sec.id ? ' on' : ''}" data-sec="${s.id}"><span>${esc(s.label)}</span><span class="cnt">${s.subs.length}</span></button>`).join('');
   $('#nav-sub').innerHTML = sec.subs.map(([id, label]) =>
-    `<button type="button" class="subtab${id === sub[0] ? ' on' : ''}" data-sub="${id}"><span>${esc(label)}</span>${id !== 'dashboard' ? '<span class="prov" title="Vista provisional"></span>' : ''}</button>`).join('');
+    `<button type="button" class="subtab${id === sub[0] ? ' on' : ''}" data-sub="${id}"><span>${esc(label)}</span>${!HECHAS.has(id) ? '<span class="prov" title="Vista provisional"></span>' : ''}</button>`).join('');
 }
 // Cambio de pantalla con fundido corto (View Transitions); sin soporte o con «reducir movimiento», cambio directo
 function transicion(fn) {
   if (CAPTURA || sinMovimiento.matches || !document.startViewTransition) return fn();
-  document.startViewTransition(fn);
+  const vt = document.startViewTransition(fn);
+  vt.ready.catch(() => {}); vt.finished.catch(() => {});   // cortada por otra transición: el cambio igual se aplica
 }
 
 /* ── Filtros ──────────────────────────────────────────── */
@@ -932,7 +1145,7 @@ function aplicarRango(a, b) {
   a = a < min ? min : a; b = b > max ? max : b;
   st.f = Object.assign({}, st.f, { desde: a, hasta: b });
   st.cal.sel = null; st.open = null;
-  renderFiltros(); cargarKpis();
+  renderFiltros(); renderVista();
 }
 // Vista previa del rango mientras se elige el día final
 document.addEventListener('pointerover', e => {
@@ -999,8 +1212,18 @@ const info = (texto, lado = 'izq') => {
 /* ── Vistas ───────────────────────────────────────────── */
 function renderVista() {
   const sec = curSection(), sub = curSub(sec);
-  if (CAPTURA || sub[0] === 'dashboard') renderDashboard();
-  else renderProvisional(sec, sub);
+  const listo = !!st.opciones;   // sin /api/filtros no hay rango por defecto: se espera
+  if (CAPTURA || sub[0] === 'dashboard') {
+    if (listo && st.dash.firma !== firmaKpis()) return cargarKpis();
+    renderDashboard();
+  } else if (sub[0] === 'cumplimiento') {
+    if (listo && st.cump.firma !== firmaCump()) return cargarCump();
+    renderCumplimiento();
+  } else if (VISTAS[sub[0]]) {
+    const id = sub[0], V = VISTAS[id], d = st.v[id];
+    if (listo && !(V.sin && V.sin()) && (!d || d.firma !== firmaVista(id))) return cargarVista(id);
+    V.render(d || {});
+  } else renderProvisional(sec, sub);
 }
 
 const cabSec = (rv, tit, infoTxt, extra = '') => `<div class="sec-cab" data-rv="${rv}"><span class="tit">${tit}</span>${infoTxt ? info(infoTxt) : ''}<div class="raya"></div>${extra}</div>`;
@@ -1260,18 +1483,447 @@ function renderChart() {
   el.innerHTML = `<svg${anim ? ' class="anim"' : ''} width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Evolutivo diario de venta, unidades y tickets"><defs>${defs}</defs>${bg.join('')}${els.join('')}${fg.join('')}</svg>`;
 }
 
+/* ── Cumplimiento (Objetivos x Tienda) ────────────────── */
+// Semáforo contra la meta, como el Gerencial: llegó (≥ 0 %), hasta 2 % abajo, más abajo.
+const semaforo = v => v == null ? 'nul' : v >= 0 ? 'pos' : v >= -2 ? 'amb' : 'neg';
+const pill = (v, titulo = '') => `<span class="vp ${semaforo(v)}"${titulo ? ` title="${esc(titulo)}"` : ''}>${v == null ? '—' : fmtPct(v)}</span>`;
+const fmtPesosC = n => n == null ? '—' : Math.abs(n) >= 1e6 ? '$' + fmtInt(n / 1e6) + ' mill.' : '$' + fmtInt(n / 1e3) + ' mil';
+const CHEV = '<svg class="chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
+let arbolListo = false;
+
+function abrirArbol(modo) {
+  const d = st.cump.data; if (!d) return;
+  st.abiertos.clear();
+  if (modo === 'nada') return;
+  d.zonales.forEach(z => {
+    st.abiertos.add('z:' + z.nombre);
+    if (modo === 'todo') z.hijos.forEach(t => { st.abiertos.add('t:' + t.id); t.hijos.forEach(l => st.abiertos.add('l:' + t.id + ':' + l.nombre)); });
+  });
+}
+
+function ordenar(lista) {
+  const { col, dir } = st.orden;
+  const val = n => col === 'nombre' ? n.nombre : col === 'vu1' ? n.var.unidades[0] : col === 'vv1' ? n.var.venta[0] : n[col];
+  return [...lista].sort((a, b) => {
+    const x = val(a), y = val(b);
+    if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1;   // sin meta, al final
+    return typeof x === 'string' ? x.localeCompare(y, 'es', { numeric: true }) * -dir : (x - y) * dir;
+  });
+}
+
+function avance(v, etiqueta) {
+  // Barra de cumplimiento contra la Meta 1: 100 % = la meta (marca vertical); llega hasta 120 %
+  if (v == null) return `<div class="av"><div class="av-txt">Sin meta</div></div>`;
+  const pct = 100 + v, ancho = Math.max(0, Math.min(pct, 120)) / 120 * 100;
+  return `<div class="av" role="img" aria-label="${esc(etiqueta)}: ${fmtPctAbs(pct)} de la Meta 1"><div class="av-riel"><div class="av-bar ${semaforo(v)}" style="width:${ancho}%"></div><i class="av-meta"></i></div>
+    <div class="av-txt"><b>${pct.toFixed(1).replace('.', ',')}&nbsp;%</b> de la Meta 1</div></div>`;
+}
+
+function renderCumplimiento() {
+  const v = $('#vista'), c = st.cump;
+  if (!c.data) {
+    const err = c.error || (st.opcError && st.dash.error);
+    v.innerHTML = err
+      ? `<div class="card error"><b>No se pudieron cargar los datos</b><p>${esc(err)}</p><button type="button" class="btn" data-retry>Reintentar</button></div>`
+      : skeleton();
+    return;
+  }
+  const d = c.data, T = d.total;
+  if (!arbolListo) { abrirArbol('zonales'); arbolListo = true; }
+  const respSel = valorFiltro('responsable');
+
+  /* 01 · Compañía y zonales */
+  const metas = n => ['Meta 1', 'Meta 2', 'Meta 3'].map((m, i) => `<span class="ctot-meta"><span class="lbl">${m}</span>${pill(n[i], m)}</span>`).join('');
+  const mitad = (etq, valor, obj, vars) => `<div class="ctot-m">
+      <span class="lbl">${etq}</span>
+      <b class="ctot-v">${valor}</b>
+      <div class="ctot-obj">Meta 1: ${obj}</div>
+      ${avance(vars[0], etq)}
+      <div class="ctot-metas">${metas(vars)}</div>
+    </div>`;
+  const sw = `<button type="button" class="switch${st.sk ? ' on' : ''}" data-sk role="switch" aria-checked="${st.sk}"><span class="sw"><i></i></span>Sin kiosco (S/K)</button>${info(INFO.sk, 'der')}`;
+  const tarjetaZonal = (z, i) => {
+    const on = respSel === z.nombre;
+    return `<button type="button" class="card cz${on ? ' on' : ''}" data-zonal="${esc(z.nombre)}" aria-pressed="${on}" data-rv="cz-${i}" style="--i:${i + 1}">
+      <span class="cz-cab"><b>${esc(z.nombre)}</b><span class="lbl">${z.tiendas} tienda${z.tiendas === 1 ? '' : 's'}</span></span>
+      <span class="cz-v">${fmtMill(z.venta)}</span>
+      ${avance(z.var.venta[0], 'Pesos ' + z.nombre)}
+      <span class="cz-pills"><span class="lbl">$</span>${pill(z.var.venta[0], 'Pesos vs Meta 1')}<span class="lbl">Un.</span>${pill(z.var.unidades[0], 'Unidades vs Meta 1')}</span>
+    </button>`;
+  };
+  const sec1 = `<section class="sec">${cabSec('cc1', '01 · CUMPLIMIENTO DE LA COMPAÑÍA', INFO.cumpTotal, `<div class="cump-acc">${sw}</div>`)}
+    <div class="card ctot" data-rv="ctot">
+      ${mitad('Pesos · venta neta', `$${fmtInt(T.venta / 1e6)} <small>mill.</small>`, fmtMill(T.obj.venta), T.var.venta)}
+      ${mitad(`Unidades${d.sinKiosco ? ' · sin kiosco' : ''}`, fmtInt(T.unidades), fmtInt(T.obj.unidades), T.var.unidades)}
+    </div>
+    <div class="cz-grid">${d.zonales.map(tarjetaZonal).join('')}</div>
+    ${respSel ? `<div class="nota">Filtrado por <b>${esc(respSel)}</b>. <button type="button" class="link" data-zonal="${esc(respSel)}">Ver todos los zonales</button></div>` : ''}
+  </section>`;
+
+  /* 02 · Tabla zonal › tienda › línea › clase */
+  const filas = [];
+  const fila = (n, nivel, clave, hijos) => {
+    const abierta = hijos && st.abiertos.has(clave);
+    const extra = nivel === 1 && n.cluster ? `<span class="ct-tag" title="Cluster ${esc(n.cluster)}">${esc(n.cluster)}</span>` : nivel === 3 && n.kiosco ? '<span class="ct-tag k" title="Clase de kiosco: sale con S/K">K</span>' : '';
+    const nombre = hijos
+      ? `<button type="button" class="ct-nom" data-nodo="${esc(clave)}" aria-expanded="${abierta}" style="--nivel:${nivel}">${CHEV}<span class="ct-txt">${esc(n.nombre)}</span>${extra}</button>`
+      : `<span class="ct-nom hoja" style="--nivel:${nivel}"><span class="ct-txt">${esc(n.nombre)}</span>${extra}</span>`;
+    filas.push(`<div class="ct-g ct-fila n${nivel}${abierta ? ' abierta' : ''}" role="row">${nombre}
+      <span class="ct-n">${fmtInt(n.unidades)}</span>${n.var.unidades.map((x, i) => pill(x, 'Unidades vs Meta ' + (i + 1))).join('')}
+      <span class="ct-n">${fmtPesosC(n.venta)}</span>${n.var.venta.map((x, i) => pill(x, 'Pesos vs Meta ' + (i + 1))).join('')}</div>`);
+    if (abierta) ordenar(hijos).forEach(h => {
+      const k = nivel === 0 ? 't:' + h.id : nivel === 1 ? 'l:' + n.id + ':' + h.nombre : '';
+      fila(h, nivel + 1, k, nivel < 2 ? h.hijos : null);   // zonal › tienda › línea se abren; la clase es hoja
+    });
+  };
+  ordenar(d.zonales).forEach(z => fila(z, 0, 'z:' + z.nombre, z.hijos));
+  const th = (col, txt, cls = '') => {
+    const on = st.orden.col === col;
+    return `<button type="button" class="ct-th${cls}${on ? ' on' : ''}" data-orden="${col}" aria-sort="${on ? (st.orden.dir < 0 ? 'descending' : 'ascending') : 'none'}">${txt}${on ? (st.orden.dir < 0 ? ' ↓' : ' ↑') : ''}</button>`;
+  };
+  const arbolBtns = `<div class="cump-acc"><button type="button" class="link" data-arbol="zonales">Solo zonales</button><button type="button" class="link" data-arbol="todo">Abrir todo</button></div>`;
+  const sec2 = `<section class="sec">${cabSec('cc2', '02 · POR ZONAL, TIENDA, LÍNEA Y CLASE', INFO.cumpTabla, arbolBtns)}
+    <div class="card ct" data-rv="ctabla"><div class="ct-in" role="table" aria-label="Cumplimiento por zonal, tienda, línea y clase">
+      <div class="ct-g ct-grupos" role="row"><span></span><span class="ct-grupo" style="grid-column:2/6">Unidades${d.sinKiosco ? ' · S/K' : ''}</span><span class="ct-grupo" style="grid-column:6/10">Pesos · venta neta</span></div>
+      <div class="ct-g ct-cab" role="row">${th('nombre', 'Zonal › tienda › línea › clase', ' izq')}${th('unidades', 'Real')}${th('vu1', 'Meta 1')}<span class="ct-th">Meta 2</span><span class="ct-th">Meta 3</span>${th('venta', 'Real')}${th('vv1', 'Meta 1')}<span class="ct-th">Meta 2</span><span class="ct-th">Meta 3</span></div>
+      ${filas.join('')}
+      <div class="ct-g ct-fila ct-total" role="row"><span class="ct-nom hoja"><span class="ct-txt">Total</span></span>
+        <span class="ct-n">${fmtInt(T.unidades)}</span>${T.var.unidades.map(x => pill(x)).join('')}
+        <span class="ct-n">${fmtPesosC(T.venta)}</span>${T.var.venta.map(x => pill(x)).join('')}</div>
+    </div></div>
+    <div class="nota">Variación contra cada meta. Verde: llegó · ámbar: hasta 2 % abajo · rojo: más de 2 % abajo · «—»: sin meta. <span class="ct-tag">A</span> cluster de la tienda · <span class="ct-tag k">K</span> clase de kiosco.</div>
+  </section>`;
+
+  const aviso = c.error ? `<div class="aviso">No se pudo actualizar: ${esc(c.error)}. Se muestran los datos anteriores. <button type="button" class="link" data-retry>Reintentar</button></div>` : '';
+  const scroll = $('.ct') ? $('.ct').scrollLeft : 0;
+  v.innerHTML = `<div class="dash${c.loading ? ' recargando' : ''}"${c.loading ? ' aria-busy="true"' : ''}>${aviso}${sec1}${sec2}</div>`;
+  if ($('.ct')) $('.ct').scrollLeft = scroll;     // al abrir filas no se pierde el desplazamiento lateral (celular)
+  chartObs = null; chartGeo = null;
+  revelar(v);
+}
+
+/* =====================================================================
+   RESTO DE LAS PANTALLAS (prototipos, 24/11): mismo patrón para todas.
+   Cada una tiene su endpoint; se pide al abrirla o cuando cambian los filtros (firma).
+   ===================================================================== */
+const VISTAS = {
+  'mes-a-mes': { ruta: '/api/mensual', render: renderMesAMes },
+  ranking:     { ruta: '/api/benchmark', extra: () => ({ cluster: st.cluster }), render: renderRanking },
+  buscador:    { ruta: '/api/producto', extra: () => ({ id: st.prodSel }), sin: () => !st.prodSel, render: renderBuscador },
+  productos:   { ruta: '/api/variaciones', render: renderProductos },
+  laboratorio: { ruta: '/api/laboratorios', render: renderLaboratorio },
+  categorias:  { ruta: '/api/categorias', render: renderCategorias },
+};
+const firmaVista = id => qsFiltros(VISTAS[id].extra ? VISTAS[id].extra() : {}).toString();
+const vistaCtl = {}, vistaSeq = {};
+async function cargarVista(id) {
+  const V = VISTAS[id], d = st.v[id] || (st.v[id] = { data: null, loading: false, error: null, firma: null });
+  const seq = vistaSeq[id] = (vistaSeq[id] || 0) + 1;
+  if (vistaCtl[id]) vistaCtl[id].abort();
+  vistaCtl[id] = new AbortController();
+  d.firma = firmaVista(id); d.loading = true; d.error = null;
+  renderVista(); pintarEstado();
+  try {
+    const data = await api(V.ruta + '?' + qsFiltros(V.extra ? V.extra() : {}), vistaCtl[id].signal);
+    if (seq !== vistaSeq[id]) return;
+    d.data = data;
+  } catch (e) {
+    if (seq !== vistaSeq[id] || e.name === 'AbortError') return;
+    d.error = e.message || 'Error desconocido';
+  }
+  d.loading = false;
+  renderVista();
+  cargarEstado();
+}
+// Sin datos todavía: esqueleto o error. Devuelve true si ya dibujó.
+function previo(d) {
+  if (d && d.data) return false;
+  const err = (d && d.error) || (st.opcError && st.dash.error);
+  $('#vista').innerHTML = err
+    ? `<div class="card error"><b>No se pudieron cargar los datos</b><p>${esc(err)}</p><button type="button" class="btn" data-retry>Reintentar</button></div>`
+    : skeleton();
+  return true;
+}
+function pagina(d, html) {
+  const aviso = d && d.error ? `<div class="aviso">No se pudo actualizar: ${esc(d.error)}. Se muestran los datos anteriores. <button type="button" class="link" data-retry>Reintentar</button></div>` : '';
+  const scrolls = [...document.querySelectorAll('#vista .ct')].map(x => x.scrollLeft);
+  $('#vista').innerHTML = `<div class="dash${d && d.loading ? ' recargando' : ''}"${d && d.loading ? ' aria-busy="true"' : ''}>${aviso}${html}</div>`;
+  document.querySelectorAll('#vista .ct').forEach((x, i) => { if (scrolls[i]) x.scrollLeft = scrolls[i]; });
+  chartObs = null; chartGeo = null;
+  revelar($('#vista'));
+}
+// Control segmentado (Unidades / Pesos, etc.)
+const segmento = (attr, opciones, actual) => `<div class="modo">${opciones.map(([v, t]) => `<button type="button" class="${actual === v ? 'on' : ''}" ${attr}="${esc(v)}">${t}</button>`).join('')}</div>`;
+const mesCorto = ym => { const [a, m] = ym.split('-').map(Number); return MESES_C[m - 1] + ' ' + String(a).slice(2); };
+const varTxt = v => `<span class="vt ${v == null ? 'nul' : v >= 0 ? 'pos' : 'neg'}">${fmtPct(v)}</span>`;
+const difTxt = v => v == null ? '<span class="vt nul">—</span>' : `<span class="vt ${v >= 0 ? 'pos' : 'neg'}">${v > 0 ? '+' : v < 0 ? '−' : ''}${fmtInt(Math.abs(v))}</span>`;
+const varGrande = v => `<span class="vg ${v == null ? 'nul' : v >= 0 ? 'pos' : 'neg'}">${v == null ? '—' : flecha(v) + fmtPctAbs(v)}</span>`;
+
+/* ── Tabla reutilizable ──────────────────────────────── */
+// cols: [{ k, t, tipo, w, g }]   k admite rutas: 'var.unidades.ma', 'venta.3'
+// tipo: nombre (1.ª col) · txt · tag · int · pesos · mill · dec · var · meta · dif · spark · intbarra
+// filas: objetos de la API + _clave (abrir/cerrar), _hijos, _sub (2.ª línea), _tag, _vacio (texto si el nombre falta)
+function tabla(id, cols, filas, opt = {}) {
+  const o = st.ordenes[id] || opt.orden || { col: cols[1].k, dir: -1 };
+  const g = `style="grid-template-columns:${cols.map(c => c.w || 'minmax(0,1fr)').join(' ')}"`;
+  const val = (f, k) => k.split('.').reduce((v, x) => (v == null ? null : v[x]), f);
+  const ord = l => [...l].sort((a, b) => {
+    const x = val(a, o.col), y = val(b, o.col);
+    if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1;
+    return typeof x === 'string' ? x.localeCompare(y, 'es', { numeric: true }) * -o.dir : (x - y) * o.dir;
+  });
+  const maximos = {};
+  cols.filter(c => c.tipo === 'intbarra').forEach(c => { maximos[c.k] = Math.max(1, ...filas.map(f => Math.abs(val(f, c.k) || 0))); });
+  const celda = (c, f) => {
+    const v = val(f, c.k);
+    switch (c.tipo) {
+      case 'txt': return `<span class="ct-t">${esc(v == null || v === '' ? '—' : v)}</span>`;
+      case 'tag': return `<span class="ct-c">${v ? `<span class="ct-tag">${esc(v)}</span>` : ''}</span>`;
+      case 'int': return `<span class="ct-n">${fmtInt(v)}</span>`;
+      case 'pesos': return `<span class="ct-n">${v == null ? '—' : '$' + fmtInt(v)}</span>`;
+      case 'mill': return `<span class="ct-n">${fmtPesosC(v)}</span>`;
+      case 'millc': return `<span class="ct-n">${v == null ? '—' : fmtInt(v / 1e6)}</span>`;   // en millones, sin sufijo (lo dice el encabezado)
+      case 'dec': return `<span class="ct-n">${v == null ? '—' : v.toFixed(2).replace('.', ',')}</span>`;
+      case 'var': return varTxt(v);
+      case 'meta': return pill(v);
+      case 'dif': return difTxt(v);
+      case 'spark': return `<span class="ct-c">${sparkline(v)}</span>`;
+      case 'intbarra': return `<span class="ct-ib"><span class="ct-n">${fmtInt(v)}</span><span class="ct-barra"><i style="width:${Math.abs(v || 0) / maximos[c.k] * 100}%"></i></span></span>`;
+      default: return `<span>${esc(v)}</span>`;
+    }
+  };
+  const th = c => {
+    if (c.orden === false) return `<span class="ct-th${c.tipo === 'nombre' ? ' izq' : ''}">${c.t}</span>`;
+    const on = o.col === c.k;
+    return `<button type="button" class="ct-th${c.tipo === 'nombre' ? ' izq' : ['txt', 'tag', 'spark'].includes(c.tipo) ? ' cen' : ''}${on ? ' on' : ''}" data-tord="${id}|${c.k}" aria-sort="${on ? (o.dir < 0 ? 'descending' : 'ascending') : 'none'}">${c.t}${on ? (o.dir < 0 ? ' ↓' : ' ↑') : ''}</button>`;
+  };
+  // Fila de grupos (columnas con el mismo «g» seguidas)
+  let grupos = '';
+  if (cols.some(c => c.g)) {
+    let i = 0; const partes = [];
+    while (i < cols.length) {
+      let j = i; while (j + 1 < cols.length && cols[j + 1].g === cols[i].g) j++;
+      partes.push(cols[i].g ? `<span class="ct-grupo" style="grid-column:${i + 1}/${j + 2}">${cols[i].g}</span>` : `<span style="grid-column:${i + 1}/${j + 2}"></span>`);
+      i = j + 1;
+    }
+    grupos = `<div class="ct-g ct-grupos" role="row" ${g}>${partes.join('')}</div>`;
+  }
+  const html = [];
+  const fila = (f, nivel) => {
+    const hijos = f._hijos && f._hijos.length ? f._hijos : null, clave = id + ':' + f._clave, abierta = !!hijos && st.abiertos.has(clave);
+    const nombre = val(f, cols[0].k), vacio = nombre == null || nombre === '';
+    const txt = `<span class="ct-txt${vacio ? ' ct-vacio' : ''}" title="${esc(vacio ? f._vacio || '' : nombre)}">${esc(vacio ? f._vacio || '(sin nombre)' : nombre)}${f._sub ? `<small>${esc(f._sub)}</small>` : ''}</span>`;
+    const extra = f._tag ? `<span class="ct-tag${f._tagCls ? ' ' + f._tagCls : ''}" title="${esc(f._tagTit || '')}">${esc(f._tag)}</span>` : '';
+    const nom = hijos
+      ? `<button type="button" class="ct-nom" data-nodo="${esc(clave)}" aria-expanded="${abierta}" style="--nivel:${nivel}">${CHEV}${txt}${extra}</button>`
+      : `<span class="ct-nom hoja${opt.plano ? ' plano' : ''}" style="--nivel:${nivel}">${txt}${extra}</span>`;
+    html.push(`<div class="ct-g ct-fila ${opt.plano ? 'pl' : 'n' + nivel}${abierta ? ' abierta' : ''}${f._sub ? ' alta' : ''}" role="row" ${g}>${nom}${cols.slice(1).map(c => celda(c, f)).join('')}</div>`);
+    if (abierta) ord(hijos).forEach(h => fila(h, nivel + 1));
+  };
+  ord(filas).forEach(f => fila(f, 0));
+  const total = opt.total ? `<div class="ct-g ct-fila ct-total" role="row" ${g}><span class="ct-nom hoja${opt.plano ? ' plano' : ''}"><span class="ct-txt">${esc(opt.total._nombre || 'Total')}</span></span>${cols.slice(1).map(c => opt.total[c.k.split('.')[0]] === undefined && val(opt.total, c.k) == null ? '<span></span>' : celda(c, opt.total)).join('')}</div>` : '';
+  return `<div class="card ct" data-rv="${opt.rv || id}"${opt.i != null ? ` style="--i:${opt.i}"` : ''}><div class="ct-in" role="table" aria-label="${esc(opt.titulo || '')}" style="min-width:${opt.min || 160 + cols.length * 92}px">
+    ${grupos}<div class="ct-g ct-cab" role="row" ${g}>${cols.map(th).join('')}</div>${html.join('')}${total}</div></div>`;
+}
+
+/* ── Gráficos chicos ─────────────────────────────────── */
+function sparkline(s) {
+  if (!s || s.length < 2) return '';
+  const W = 120, H = 30, mx = Math.max(...s), mn = Math.min(...s), x = i => 3 + i / (s.length - 1) * (W - 6), y = v => H - 4 - (mx === mn ? 0.5 : (v - mn) / (mx - mn)) * (H - 8);
+  const pts = s.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+  return `<svg class="spark" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="${COL.v}" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${x(s.length - 1)}" cy="${y(s[s.length - 1])}" r="2.6" fill="${COL.v}"/></svg>`;
+}
+// Barras por mes: este año (color) y el año anterior (contorno), con la variación arriba
+function barrasMes(meses, key, color, fmt) {
+  // En celular se dibuja más angosto (los textos quedan a tamaño real) y la variación va sin decimales
+  const chico = innerWidth < 760;
+  const W = chico ? 340 : 640, H = chico ? 170 : 200, top = 30, bot = 26, n = meses.length, cw = W / n, bw = Math.min(cw * 0.5, 30);
+  const varTxtMes = v => v == null ? '—' : chico ? (v > 0 ? '+' : v < 0 ? '−' : '') + Math.round(Math.abs(v)) + '%' : fmtPct(v).replace(' %', '%');
+  const max = niceMax(Math.max(...meses.map(m => Math.max(m[key].valor || 0, m[key].ant || 0))) * 1.08);
+  const y = v => H - bot - (v || 0) / max * (H - top - bot);
+  const rgba = (hex, a) => { const x = parseInt(hex.slice(1), 16); return `rgba(${x >> 16},${(x >> 8) & 255},${x & 255},${a})`; };
+  let s = `<defs><linearGradient id="mm-${key}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${color}"/><stop offset="1" stop-color="${rgba(color, .55)}"/></linearGradient></defs>`;
+  s += `<line x1="0" x2="${W}" y1="${H - bot}" y2="${H - bot}" stroke="${COL.base}"/>`;
+  meses.forEach((m, i) => {
+    const x = cw * i + cw / 2, v = m[key], tit = `${mesCorto(m.mes)}: ${fmt(v.valor)} · año anterior ${fmt(v.ant)} · ${fmtPct(v.var)}`;
+    s += `<g><title>${esc(tit)}</title>`;
+    s += `<rect x="${x - bw / 2 - 5}" y="${y(v.ant)}" width="${bw + 10}" height="${H - bot - y(v.ant)}" rx="5" fill="none" stroke="${COL.sep}" stroke-dasharray="3 2"/>`;
+    s += `<rect x="${x - bw / 2}" y="${y(v.valor)}" width="${bw}" height="${H - bot - y(v.valor)}" rx="${Math.min(5, bw / 3)}" fill="url(#mm-${key})"/>`;
+    s += `<text x="${x}" y="${Math.min(y(v.valor), y(v.ant)) - 8}" text-anchor="middle" font-size="${chico ? 10 : 11.5}" font-weight="600" font-family="${SANS}" fill="${v.var == null ? COL.ink3 : v.var >= 0 ? COL.pos : COL.neg}">${esc(varTxtMes(v.var))}</text>`;
+    s += `<text x="${x}" y="${H - 8}" text-anchor="middle" font-size="${chico ? 10 : 11}" font-family="${MONO}" fill="${COL.ink3}">${esc(MESES_C[Number(m.mes.slice(5)) - 1])}</text></g>`;
+  });
+  return `<svg class="mm-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Mes a mes contra el año anterior">${s}</svg>`;
+}
+
+/* ── Mes a mes (Resumen KPI) ─────────────────────────── */
+function renderMesAMes(d) {
+  if (previo(d)) return;
+  const x = d.data;
+  const tarjetas = [
+    ['venta', 'Venta neta', COL.v, fmtMill], ['unidadesSK', 'Unidades sin kiosco', COL.u, fmtInt],
+    ['tickets', 'Tickets', COL.t, fmtInt], ['recetas', 'Recetas', COL.pos, fmtInt],
+  ].map(([k, titulo, color, fmt], i) => `<div class="card mm" data-rv="mm-${k}" style="--i:${i}">
+      <div class="mm-cab"><div><b>${titulo}</b><span>contra el mismo mes de ${x.anio - 1}</span></div><div class="mm-ytd"><span class="lbl">YTD</span>${varGrande(x.ytd[k])}</div></div>
+      ${barrasMes(x.meses, k, color, fmt)}
+    </div>`).join('');
+  pagina(d, `<section class="sec">${cabSec('mm1', `01 · ${x.anio} MES A MES CONTRA EL AÑO ANTERIOR`, INFO.mesAMes)}
+    <div class="mm-grid">${tarjetas}</div>
+    <div class="nota">Barra: ${x.anio} · contorno punteado: ${x.anio - 1} · arriba, la variación. El mes en curso compara contra los mismos días del año anterior. YTD: enero hasta la fecha. Pasá el mouse por un mes para ver los valores.</div>
+  </section>`);
+}
+
+/* ── Ranking de tiendas (Bench Tiendas + Benchmark Tienda/Catman) ── */
+function renderRanking(d) {
+  if (previo(d)) return;
+  const x = d.data, m = st.medida.ranking, u = m === 'unidades';
+  const acc = `<div class="cump-acc">${segmento('data-medida', [['ranking|unidades', 'Unidades'], ['ranking|venta', 'Pesos']], 'ranking|' + m)}${segmento('data-cluster', [['', 'Todos'], ['A', 'A'], ['B', 'B'], ['C', 'C'], ['D', 'D']], st.cluster)}</div>`;
+  const cols = [
+    { k: 'nombre', t: 'Tienda', tipo: 'nombre', w: 'minmax(190px,1.8fr)' },
+    { k: 'zonal', t: 'Zonal', tipo: 'txt', w: 'minmax(0,1.3fr)' },
+    { k: 'cluster', t: 'Cluster', tipo: 'tag', w: 'minmax(0,.6fr)' },
+    { k: m, t: u ? 'Unidades' : '$ Neta', tipo: u ? 'intbarra' : 'mill', w: 'minmax(0,1.2fr)' },
+    { k: `var.${m}.week`, t: 'Semana', tipo: 'var', g: 'Variación' }, { k: `var.${m}.ma`, t: 'Mes ant.', tipo: 'var', g: 'Variación' },
+    { k: `var.${m}.mmaa`, t: 'Año ant.', tipo: 'var', g: 'Variación' }, { k: `var.${m}.meta1`, t: 'Meta 1', tipo: 'meta', g: 'Variación' },
+    { k: 'ticketProm', t: 'Ticket prom.', tipo: 'pesos', g: 'Cómo vende' }, { k: 'pesosPorUnidad', t: '$ por unidad', tipo: 'pesos', g: 'Cómo vende' },
+    { k: 'unidadesPorTicket', t: 'Un. por ticket', tipo: 'dec', g: 'Cómo vende' },
+  ];
+  const tiendas = x.tiendas.map(t => Object.assign({ _clave: t.id }, t));
+  const colsCl = [
+    { k: 'nombre', t: 'Clase', tipo: 'nombre', w: 'minmax(190px,1.8fr)' }, { k: 'linea', t: 'Línea', tipo: 'txt', w: 'minmax(0,1.3fr)' },
+    { k: 'unidades', t: 'Real', tipo: 'int', g: 'Unidades' }, { k: 'var.unidades.week', t: 'Semana', tipo: 'var', g: 'Unidades' }, { k: 'var.unidades.ma', t: 'Mes ant.', tipo: 'var', g: 'Unidades' },
+    { k: 'venta', t: 'Real', tipo: 'mill', g: 'Pesos' }, { k: 'var.venta.week', t: 'Semana', tipo: 'var', g: 'Pesos' }, { k: 'var.venta.ma', t: 'Mes ant.', tipo: 'var', g: 'Pesos' },
+  ];
+  const clases = x.clases.map((c, i) => Object.assign({ _clave: i }, c));
+  pagina(d, `<section class="sec">${cabSec('rk1', `01 · RANKING DE TIENDAS${st.cluster ? ' · CLUSTER ' + st.cluster : ''}`, INFO.ranking, acc)}
+    ${tabla('rk-tiendas', cols, tiendas, { orden: { col: m, dir: -1 }, plano: true, titulo: 'Ranking de tiendas', total: { _nombre: 'Total', [m]: x.total[m] } })}
+    <div class="nota">${x.tiendas.length} tiendas. Tocá un encabezado para ordenar. Semana: últimos 7 días contra los 7 anteriores (definición a confirmar).</div>
+  </section>
+  <section class="sec">${cabSec('rk2', '02 · CÓMO SE MUEVE CADA CLASE', INFO.catman)}
+    ${tabla('rk-clases', colsCl, clases, { orden: { col: 'venta', dir: -1 }, plano: true, titulo: 'Variación por clase' })}
+  </section>`);
+}
+
+/* ── Buscador de productos (Bench Tienda/Producto) ───── */
+let busqT = null, busqSeq = 0;
+async function buscarProd() {
+  const firma = qsFiltros({ q: st.busq }).toString(), seq = ++busqSeq;
+  st.prodListaFirma = firma;
+  try {
+    const r = await api('/api/productos?' + firma);
+    if (seq !== busqSeq) return;
+    st.prodLista = r;
+    if (!st.prodSel && r.productos[0]) { st.prodSel = r.productos[0].id; return renderVista(); }   // arranca con el más vendido
+  } catch (e) {
+    if (seq !== busqSeq) return;
+    st.prodLista = { error: e.message, productos: [], total: 0 };
+  }
+  pintarListaProd();
+}
+function pintarListaProd() {
+  const el = $('#prod-lista'); if (!el) return;
+  const l = st.prodLista;
+  $('#prod-cuenta').textContent = l && !l.error ? (l.total > l.productos.length ? `${l.productos.length} de ${l.total}` : `${l.total} producto${l.total === 1 ? '' : 's'}`) : '';
+  el.innerHTML = !l ? '<div class="pop-nota">Buscando…</div>'
+    : l.error ? `<div class="pop-nota">No se pudo buscar: ${esc(l.error)}</div>`
+    : !l.productos.length ? '<div class="pop-nota">Sin resultados.</div>'
+    : l.productos.map(p => `<button type="button" class="prod-item${p.id === st.prodSel ? ' on' : ''}" data-prod="${esc(p.id)}">
+        <span class="pi-d">${esc(p.descripcion)}</span><span class="pi-s">${esc(p.laboratorio)} · ${esc(p.clase)}</span><span class="pi-u">${fmtInt(p.unidades)} un.</span></button>`).join('');
+}
+function renderBuscador(d) {
+  if (st.opciones && st.prodListaFirma !== qsFiltros({ q: st.busq }).toString()) buscarProd();
+  let detalle;
+  if (!st.prodSel) detalle = `<div class="card bus-vacio" data-rv="bus-d"><b>Elegí un producto</b><p>Buscalo por nombre, laboratorio o clase y tocalo para ver cuánto vendió cada tienda.</p></div>`;
+  else if (!d.data) detalle = `<div class="card bus-vacio" data-rv="bus-d">${d.error ? `<b>No se pudo cargar</b><p>${esc(d.error)}</p><button type="button" class="btn" data-retry>Reintentar</button>` : '<div class="sk" style="height:300px;width:100%"></div>'}</div>`;
+  else {
+    const p = d.data.producto;
+    const cols = [
+      { k: 'nombre', t: 'Tienda', tipo: 'nombre', w: 'minmax(180px,1.7fr)' }, { k: 'zonal', t: 'Zonal', tipo: 'txt', w: 'minmax(0,1.2fr)' },
+      { k: 'unidades', t: 'Unidades', tipo: 'intbarra', w: 'minmax(0,1.4fr)' }, { k: 'var.ma', t: 'Mes ant.', tipo: 'var' }, { k: 'var.mmaa', t: 'Año ant.', tipo: 'var' },
+    ];
+    detalle = `<div class="bus-det">
+      <div class="card bus-cab" data-rv="bus-c"><div><span class="lbl">${esc(p.laboratorio)} · ${esc(p.clase)}</span><b>${esc(p.descripcion)}</b></div>
+        <div class="bus-kpis"><div><span class="lbl">Unidades</span><b>${fmtInt(p.unidades)}</b></div><div><span class="lbl">$ Neta</span><b>${fmtPesosC(p.venta)}</b></div>
+        <div><span class="lbl">Mes ant.</span>${varGrande(p.var.ma)}</div><div><span class="lbl">Año ant.</span>${varGrande(p.var.mmaa)}</div></div></div>
+      ${tabla('bus-tiendas', cols, d.data.tiendas.map(t => Object.assign({ _clave: t.id, _tag: t.cluster, _tagTit: 'Cluster ' + t.cluster }, t)), { orden: { col: 'unidades', dir: -1 }, plano: true, rv: 'bus-t', titulo: 'Unidades por tienda', total: { _nombre: 'Total', unidades: p.unidades } })}
+    </div>`;
+  }
+  const lista = `<div class="card bus-lista" data-rv="bus-l">
+      <input class="pop-busca" data-buscar-prod type="search" value="${esc(st.busq)}" placeholder="Buscar producto, laboratorio o clase…" autocomplete="off" aria-label="Buscar producto">
+      <div class="bus-cuenta"><span class="lbl">Más vendidos en el rango</span><span id="prod-cuenta" class="lbl"></span></div>
+      <div id="prod-lista" class="prod-lista"></div></div>`;
+  pagina(d, `<section class="sec">${cabSec('bus1', '01 · BUSCADOR DE PRODUCTOS POR TIENDA', INFO.buscador)}<div class="bus-g">${lista}${detalle}</div></section>`);
+  pintarListaProd();
+}
+
+/* ── Productos (Producto): qué sube y qué cae contra el año anterior ── */
+function renderProductos(d) {
+  if (previo(d)) return;
+  const x = d.data;
+  const cols = () => [
+    { k: 'descripcion', t: 'Producto', tipo: 'nombre', w: 'minmax(200px,2.4fr)' }, { k: 'unidades', t: 'Unidades', tipo: 'int' },
+    { k: 'dif', t: 'Diferencia', tipo: 'dif' }, { k: 'var', t: 'Var. %', tipo: 'var' },
+  ];
+  const filas = l => l.map((f, i) => Object.assign({ _clave: i, _sub: f.sinDescripcion ? 'Dato a corregir en el DW' : f.laboratorio, _vacio: '(sin descripción)', _tag: f.sinDescripcion ? '!' : null, _tagCls: 'k', _tagTit: 'Fila sin descripción: concentra una caída grande' }, f));
+  const max = Math.max(1, ...x.tiendas.map(t => Math.abs(t.var)));
+  const barras = x.tiendas.map(t => `<div class="dv-fila"><span class="dv-n" title="${esc(t.nombre)}">${esc(t.nombre)}</span>
+      <span class="dv-b"><i class="${t.var >= 0 ? 'pos' : 'neg'}" style="${t.var >= 0 ? 'left:50%' : 'right:50%'};width:${Math.abs(t.var) / max * 50}%"></i></span>${varTxt(t.var)}</div>`).join('');
+  pagina(d, `<section class="sec">${cabSec('pr1', '01 · VARIACIONES INTERANUALES POR PRODUCTO', INFO.productos)}
+    <div class="tablas-2">
+      <div><div class="sub-tit neg">Top 20 de caídas</div>${tabla('pr-caidas', cols(), filas(x.caidas), { orden: { col: 'dif', dir: 1 }, plano: true, rv: 'pr-c', titulo: 'Top 20 de caídas', min: 560 })}</div>
+      <div><div class="sub-tit pos">Top 20 de crecimiento</div>${tabla('pr-crec', cols(), filas(x.crecimiento), { orden: { col: 'dif', dir: -1 }, plano: true, rv: 'pr-g', i: 1, titulo: 'Top 20 de crecimiento', min: 560 })}</div>
+    </div>
+    <div class="nota">Unidades del rango contra los mismos días del año anterior. <span class="ct-tag k">!</span> fila sin descripción en el DW (en el Power BI concentra parte de la caída): se muestra para no esconder el problema.</div>
+  </section>
+  <section class="sec">${cabSec('pr2', '02 · VARIACIÓN CONTRA EL AÑO ANTERIOR POR FARMACIA', INFO.porFarmacia)}
+    <div class="card dv" data-rv="pr-dv">${barras}</div>
+  </section>`);
+}
+
+/* ── Laboratorio ─────────────────────────────────────── */
+function renderLaboratorio(d) {
+  if (previo(d)) return;
+  const x = d.data;
+  const cols = [
+    { k: 'nombre', t: 'Laboratorio', tipo: 'nombre', w: 'minmax(200px,1.8fr)' },
+    { k: 'serie', t: `${mesCorto(x.meses[0])} – ${mesCorto(x.meses[x.meses.length - 1])}`, tipo: 'spark', w: 'minmax(130px,1.2fr)', orden: false },
+    { k: 'unidades', t: 'Real', tipo: 'intbarra', g: 'Unidades', w: 'minmax(0,1.3fr)' }, { k: 'var.ma', t: 'Mes ant.', tipo: 'var', g: 'Unidades' }, { k: 'var.mmaa', t: 'Año ant.', tipo: 'var', g: 'Unidades' },
+    { k: 'venta', t: 'Real', tipo: 'mill', g: 'Pesos' }, { k: 'var.ventaMmaa', t: 'Año ant.', tipo: 'var', g: 'Pesos' },
+  ];
+  pagina(d, `<section class="sec">${cabSec('lb1', '01 · VENTAS POR LABORATORIO', INFO.laboratorio)}
+    ${tabla('lb', cols, x.laboratorios.map(l => Object.assign({ _clave: l.nombre }, l)), { orden: { col: 'unidades', dir: -1 }, plano: true, titulo: 'Ventas por laboratorio' })}
+    <div class="nota">La línea muestra las unidades de los últimos 12 meses (el último, hasta la fecha). Las columnas son del rango elegido en Fecha.</div>
+  </section>`);
+}
+
+/* ── Categorías (MDM + Categorias): unidad de negocio › clase, mes a mes ── */
+function renderCategorias(d) {
+  if (previo(d)) return;
+  const x = d.data, m = st.medida.categorias, u = m === 'unidades';
+  const acc = `<div class="cump-acc">${segmento('data-medida', [['categorias|venta', 'Pesos'], ['categorias|unidades', 'Unidades']], 'categorias|' + m)}</div>`;
+  const cols = [
+    { k: 'nombre', t: 'Unidad de negocio › clase', tipo: 'nombre', w: 'minmax(210px,2fr)' },
+    ...x.meses.map((mes, i) => ({ k: `${m}.${i}`, t: mesCorto(mes), tipo: u ? 'int' : 'millc', g: u ? 'Unidades' : 'Pesos · venta neta, en millones' })),
+    { k: `tot.${m}`, t: '12 meses', tipo: u ? 'int' : 'millc', g: 'Total' }, { k: `var.${m}`, t: 'Año ant.', tipo: 'var', g: 'Total' },
+  ];
+  const nodo = (n, i) => Object.assign({ _clave: n.nombre, _hijos: (n.hijos || []).map(h => Object.assign({ _clave: n.nombre + '|' + h.nombre, _vacio: '(sin clase)' }, h)) }, n);
+  pagina(d, `<section class="sec">${cabSec('ca1', '01 · VENTAS POR CATEGORÍA, MES A MES', INFO.categorias, acc)}
+    ${tabla('ca', cols, x.filas.map(nodo), { orden: { col: `tot.${m}`, dir: -1 }, titulo: 'Ventas por categoría', min: 1500, total: Object.assign({ _nombre: 'Total' }, x.total) })}
+    <div class="nota">Tocá una unidad de negocio para ver sus clases. «NO CATEGORIZADO» son productos sin categoría en el maestro (a corregir). El último mes llega hasta la fecha.</div>
+  </section>`);
+}
+
 /* ── Vista provisional (páginas aún no migradas) ───────── */
 function renderProvisional(sec, sub) {
   $('#vista').innerHTML = `<div class="prov-g">
     <div data-rv="prov-a">
       <span class="badge">VISTA PROVISIONAL</span>
       <h1>${esc(sub[1])}</h1>
-      <p>Corresponde a la página «${esc(sub[2])}» del Power BI actual. Su contenido se definirá con las capturas correspondientes; hasta entonces no muestra indicadores para no anticipar métricas sin respaldo.</p>
+      <p>Reúne la página «${esc(sub[2])}» del Power BI actual, según la estructura propuesta en el relevamiento. Se arma después de validar Cumplimiento con zonales y encargados; hasta entonces no muestra indicadores para no anticipar métricas sin respaldo.</p>
       <div class="rayado"><span>contenido pendiente · captura «${esc(sub[2])}»</span></div>
     </div>
     <aside class="card prov-aside" data-rv="prov-b" style="--i:1">
       <span class="lbl">En ${esc(sec.label)}</span>
-      ${sec.subs.map(([id, label]) => `<button type="button" class="prov-item${id === sub[0] ? ' on' : ''}" data-sub="${id}"><span>${esc(label)}</span><span class="st">${id === 'dashboard' ? 'DISPONIBLE' : 'PROVISIONAL'}</span></button>`).join('')}
+      ${sec.subs.map(([id, label]) => `<button type="button" class="prov-item${id === sub[0] ? ' on' : ''}" data-sub="${id}"><span>${esc(label)}</span><span class="st">${HECHAS.has(id) ? 'DISPONIBLE' : 'PROVISIONAL'}</span></button>`).join('')}
       <div class="pie">Los filtros del encabezado aplicarán a esta vista cuando se defina su contenido.</div>
     </aside>
   </div>`;
@@ -1319,16 +1971,30 @@ document.addEventListener('click', e => {
     const k = ds.k, v = ds.v, sel = elegidos(k);
     const nuevo = v === '' ? [] : sel.includes(v) ? sel.filter(x => x !== v) : [...sel, v];
     st.f = Object.assign({}, st.f, { [k]: nuevo.join(',') });
-    renderFiltros(); cargarKpis(); return;
+    renderFiltros(); renderVista(); return;
   }
   if (ds.k) {
     const k = ds.k, v = ds.v;
     st.open = null; st.busca = '';
-    if (valorFiltro(k) !== v) { st.f = Object.assign({}, st.f, { [k]: v }); cargarKpis(); }
-    renderFiltros(); return;
+    if (valorFiltro(k) !== v) st.f = Object.assign({}, st.f, { [k]: v });
+    renderFiltros(); renderVista(); return;
   }
   if (ds.mode) { st.mode = ds.mode; st.hover = null; renderVista(); return; }
-  if ('retry' in ds || 'retryFiltros' in ds) { if (st.opciones) cargarKpis(); else iniciar(); return; }
+  if ('retry' in ds || 'retryFiltros' in ds) { st.dash.firma = st.cump.firma = null; if (st.opciones) renderVista(); else iniciar(); return; }
+  // Cumplimiento
+  if ('sk' in ds) { st.sk = !st.sk; renderVista(); return; }
+  if (ds.zonal != null) {   // tocar un zonal filtra el tablero por ese responsable; tocarlo de nuevo lo saca
+    st.f = Object.assign({}, st.f, { responsable: valorFiltro('responsable') === ds.zonal ? '' : ds.zonal });
+    renderFiltros(); renderVista(); return;
+  }
+  if (ds.nodo) { if (st.abiertos.has(ds.nodo)) st.abiertos.delete(ds.nodo); else st.abiertos.add(ds.nodo); renderVista(); return; }
+  // Resto de las pantallas
+  if (ds.tord) { const [t, col] = ds.tord.split('|'), o = st.ordenes[t]; st.ordenes[t] = { col, dir: o && o.col === col ? -o.dir : -1 }; renderVista(); return; }
+  if (ds.medida) { const [vista, m] = ds.medida.split('|'); st.medida[vista] = m; renderVista(); return; }
+  if (ds.cluster != null) { st.cluster = ds.cluster; renderVista(); return; }
+  if (ds.prod) { st.prodSel = ds.prod; renderVista(); return; }
+  if (ds.orden) { const c = ds.orden; st.orden = { col: c, dir: st.orden.col === c ? -st.orden.dir : -1 }; renderCumplimiento(); return; }
+  if (ds.arbol) { abrirArbol(ds.arbol); renderCumplimiento(); return; }
 });
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') { cerrarPop(); cerrarInfos(); return; }
@@ -1340,6 +2006,9 @@ document.addEventListener('keydown', e => {
   }
 });
 document.addEventListener('input', e => {
+  if (e.target.dataset && 'buscarProd' in e.target.dataset) {   // buscador de productos: pide la lista 250 ms después de dejar de escribir
+    st.busq = e.target.value; clearTimeout(busqT); busqT = setTimeout(buscarProd, 250); return;
+  }
   if (!e.target.dataset || !e.target.dataset.busca) return;
   st.busca = e.target.value; aplicarBusqueda();
 });

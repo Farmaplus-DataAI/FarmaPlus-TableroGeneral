@@ -29,6 +29,32 @@
          diario:       { fecha, semana, venta, unidades, tickets }
      Errores: { error: 'texto para el usuario' } con 500 / 503, igual que el Gerencial.
 
+     GET /api/cumplimiento?<mismos filtros que /api/kpis>&sinKiosco=1
+                        → { desde, hasta, sinKiosco, total, zonales[] }   (página Objetivos x Tienda)
+         Árbol: zonal › tienda › línea (unidad de negocio) › clase, en `hijos`. Cada nodo:
+           { nombre, unidades, venta, obj:{ unidades, venta } (Meta 1),
+             var:{ unidades:[m1,m2,m3], venta:[m1,m2,m3] } }       var% contra Meta 1, 2 y 3; null = sin meta
+           zonal: + tiendas (cantidad) · tienda: + id, cluster · clase: + kiosco (true si sale con S/K)
+         La variación de un nodo compara SOLO lo que tiene meta (ej. Alimentos y Bebidas no tiene meta
+         en unidades). sinKiosco=1 saca las clases de kiosco de pesos y unidades. responsable = zonal.
+         Pendiente de definir con el área: de dónde salen Meta 2 y 3, qué clases son kiosco, cluster.
+
+     Resto de las pantallas (prototipos 24/11; todas aceptan los mismos filtros que /api/kpis):
+     GET /api/mensual       → { anio, hasta, meses[{ mes:'AAAA-MM', venta, unidadesSK, tickets, recetas }], ytd{ venta, unidadesSK, tickets, recetas } }
+                              cada serie: { valor, ant, var }   (mes en curso: contra los mismos días del año anterior)   [Resumen KPI]
+     GET /api/benchmark&cluster=A → { tiendas[{ id, nombre, zonal, cluster, unidades, venta, tickets, ticketProm,
+                              pesosPorUnidad, unidadesPorTicket, var:{ unidades|venta:{ week, ma, mmaa, meta1 } } }],
+                              clases[{ linea, nombre, unidades, venta, var:{ unidades|venta:{ week, ma } } }], total }   [Bench Tiendas + Catman]
+     GET /api/productos&q=  → { q, total, productos[{ id, descripcion, laboratorio, clase, unidades }] }   (top 20 por unidades)
+     GET /api/producto&id=  → { producto{ id, descripcion, laboratorio, clase, unidades, venta, var:{ ma, mmaa } },
+                              tiendas[{ id, nombre, zonal, cluster, unidades, var:{ ma, mmaa } }] }   (404 si no existe)  [Bench Tienda/Producto]
+     GET /api/variaciones   → { caidas[20], crecimiento[20], tiendas[{ id, nombre, zonal, var, dif }] }
+                              cada producto: { descripcion, laboratorio, clase, unidades, unidadesAnt, dif, var, sinDescripcion? }   [Producto]
+     GET /api/laboratorios  → { meses[12], laboratorios[{ nombre, unidades, venta, var:{ ma, mmaa, ventaMmaa }, serie[12] }] }   [Laboratorio]
+     GET /api/categorias    → { meses[12], filas[{ nombre, unidades[12], venta[12], tot{ unidades, venta }, var{ unidades, venta }, hijos[clases] }], total }
+                              incluye «NO CATEGORIZADO» como en el Power BI   [MDM + Categorias]
+     Definiciones a confirmar: «Semana» (#Week), recetas, qué es kiosco.
+
      GET /api/resumen   → tarjeta del FarmaPlus Data Hub. MISMA FORMA que el Gerencial, así el hub
                           la usa sin cambios. Lo pide el servidor del hub (sin CORS).
                           { actualizado: '2026-11-18T13:05:00-03:00',   hora AR de los datos
