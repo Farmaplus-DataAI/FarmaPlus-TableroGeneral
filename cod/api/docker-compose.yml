@@ -1,0 +1,39 @@
+# Tablero General FarmaPlus.
+#   Levantar / actualizar:  docker compose up -d --build
+#   Ver logs:               docker compose logs -f
+#   Probar el DW:           docker compose exec tablero-general npm run test-conexion
+# Las credenciales salen del .env de esta carpeta (nunca se sube al repo).
+
+# Nombre de proyecto propio (sin esto Compose usa el nombre de la carpeta, "api", el mismo
+# que otros tableros del servidor, y un --remove-orphans borraria sus contenedores).
+# SUFIJO sale del .env: en api (produccion) no se define; en api-pre vale "-pre", asi la
+# preproduccion tiene su propio proyecto, imagen, contenedor y volumen.
+name: tablero-general${SUFIJO:-}
+
+services:
+  tablero-general:
+    build: .
+    image: farmaplus/tablero-general${SUFIJO:-}
+    container_name: tablero-general${SUFIJO:-}
+    env_file: .env
+    environment:
+      TZ: America/Argentina/Buenos_Aires
+      # Limite por consulta: 240 s (como el Gerencial). Node corta cualquier pedido a los 300 s.
+      DB_TIMEOUT_MS: "240000"
+    ports:
+      - "${PORT:-3007}:${PORT:-3007}"
+    # El front se lee desde la carpeta public del servidor: un cambio se sube con scp y se ve
+    # recargando el navegador, sin reconstruir. Solo lectura para el contenedor.
+    volumes:
+      - ./public:/app/public:ro
+      # Copia en disco de la ultima respuesta buena (sobrevive a reinicios y --build).
+      - datos:/app/datos
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  datos:

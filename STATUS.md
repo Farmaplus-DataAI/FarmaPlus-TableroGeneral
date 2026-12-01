@@ -4,11 +4,20 @@
 > Es el traspaso técnico del proyecto. Mismo esquema que el Tablero Gerencial
 > (`../Dashboard/FarmaPlus-TableroGerencial/STATUS.md`), que es la referencia de todo lo que se replica.
 
-**Actualizado:** 24/11/2026
+**Actualizado:** 30/11/2026
 
 ---
 
 ## 1. En qué quedamos y qué sigue
+
+**Para retomar (30/11 → próxima sesión):**
+1. **Decidir «Recetas»** (Mes a mes): recetas reales de `DW.TH_Recetas` (solo Plex, desde 2025; recomendado) o
+   ventas con receta de las tablas gold (todos los orígenes, desde 2019). Si son las reales: qué son los tipos
+   **RM** y **TF**, y confirmar recetas sin NC y unidades restando NC. Detalle en el paso 3 de abajo.
+2. Con eso, **`doc/01_Contrato_Datos.md`** (pantalla → dato → fuente → endpoint) y empezar a **conectar las
+   pantallas al DW de a una**, arrancando por Dashboard (`/api/filtros` + `/api/kpis`, reutilizando `ventas.js` y
+   la memoria del Gerencial). Cada una se prueba en pre (3008) antes de seguir.
+3. Borrar `src/explorar-2.js` (PC y servidor) cuando se cierre recetas.
 
 **Estado (24/11):**
 - **Estructura del relevamiento** (Notion de Victor, 24/11): Dashboard + **Cumplimiento** (Objetivos x Tienda) +
@@ -27,7 +36,8 @@
   - **Producto y laboratorio** › **Productos** (top 20 de caídas y de crecimiento + variación por farmacia),
     **Laboratorio** (tabla con evolución de 12 meses) y **Categorías** (MDM: unidad de negocio › clase, mes a mes).
   - Fuera por ahora (a decidir): Geolocalización e Info Farmacias.
-- **No hay API real todavía**: todo corre contra `cod/api/dev/mock.js`, con datos **todos inventados**.
+- **API: esqueleto en preproducción** (30/11): `http://172.30.40.67:3008`, conectado al DW. Las pantallas todavía
+  responden con datos inventados (`MOCK=1`); producción (3007) no está levantada.
 - El **contrato de la API** ya está alineado con el Gerencial y documentado al principio de `mock.js` (§7).
 - **Archivo de demostración** para mostrar el diseño: `node cod/api/dev/armar-demo.js` →
   `demo/Tablero_General_demo.html` (se abre con doble clic, sin servidor ni internet, datos inventados, cartel
@@ -38,18 +48,39 @@
 1. **Repo**: ✅ creado el 19/11 (`https://github.com/Farmaplus-DataAI/FarmaPlus-TableroGeneral`, `main`); primer
    commit y push los hace Ignacio. Falta la página en Notion (BI / Base → "Tablero General").
 2. **Validar los prototipos** con zonales y encargados (demo), empezando por Cumplimiento, y con eso la estructura del General.
-3. **Relevamiento del Power BI** (PROJECT.md §6, pasos 1 a 3). Falta que Ignacio pase:
-   - medidas DAX de tarjetas y matriz (Venta neta, Unidades, Tickets, Ticket prom., Var% MMAA, MA, Meta1/2/3,
-     **"Históricas"**, **#Week**, **Venta Unidades_ReglaOrigen**, **Venta Unidades_S/K**);
-   - de dónde salen **Meta 2 y Meta 3** (el Gerencial solo tiene un "Ppto"), qué clases son **kiosco**, y el
-     **cluster** de cada tienda (está en Info Farmacias);
-   - tablas / vistas del DW del modelo;
-   - export de referencia de un período (para validar).
+3. **Relevamiento del Power BI** (PROJECT.md §6, pasos 1 a 3). **Medidas DAX: ✅ 30/11** (Excel de Ignacio,
+   `Escritorio/Documentacion/Tablero 13/Extrac_Dax_Studio_TB13.xlsx`; decisiones en la tabla de abajo).
+   **Fuentes: las del Gerencial** (`../Dashboard/FarmaPlus-TableroGerencial/doc/Fuentes_DW_para_General.md` y su
+   `cod/api/src/fuentes.js`): no se copian las consultas del Power BI. Exploración del DW (30/11, `explorar.js`
+   en el servidor, ya borrado):
+   - ✅ **descripción, laboratorio y marca**: en el MDP (`DESCRIPCION`, `Laboratorio`, `Marca`). De 134.321
+     productos, 536 sin descripción (→ «(sin descripción)», como el BI) y 19.034 sin laboratorio (→ «SIN
+     LABORATORIO»); 1.492 laboratorios;
+   - ✅ **cluster**: `comercial.VW_Dim_Farmacia.cluster` = A (5), B (16), C (16), D (25), E (6); 102 farmacias sin
+     cluster (25 de ellas con `Visible = 'No'`) → «Sin cluster»;
+   - ✅ **kiosco**: el MDP lo escribe exactamente `ALIMENTOS Y BEBIDAS`;
+   - ⏳ **recetas** (`explorar-2.js`, 30/11): `DW.TH_Recetas` es una fila por **línea** de receta, **solo Plex y
+     desde 2025-01-01** (13.298 líneas sin `FechaDispensacion`). **Tiene datos personales de pacientes: nunca
+     `SELECT *`.** Oct-2026: 714.337 líneas, 546.585 recetas (`IDReceta`, igual por sucursal), 796.720 unidades
+     (`Cantidad`). `TotReceta` es el total de la cabecera repetido en cada línea: no se suma. `Tipo` = FV / NC /
+     RM / TF. Las vistas del BI (`comercial.VW_TH_Recetas` y `_2`) NO usan esta tabla: cuentan **líneas de venta
+     con `Receta = 'Si'`** de `dw.TH_Ventas` (la `_1` además las duplica por cada obra social del UNPIVOT).
+     **A decidir con Ignacio:** qué es «Recetas» (recetas reales de TH_Recetas, solo Plex, o ventas con receta de
+     las tablas gold, todos los orígenes desde 2019), qué fecha, y qué hacer con NC / RM / TF.
+   Falta también el export de referencia de un período (para validar).
    (El informe de uso ya está: Objetivos x Tienda = 41 % de las vistas de Red y 54 % de los encargados.)
 4. **`doc/01_Contrato_Datos.md`**: cada bloque → dato → tabla → endpoint.
-5. **API real**: copiar la base de `cod/api/` del Gerencial (Docker, `db.js`, caché, copia en disco, precalentado,
-   `/api/estado`, `/api/resumen`), `fuentes.js`, `test-conexion.js`. Puertos libres en el servidor (ocupados:
-   3000-3001 Productividad, 3005-3006 Gerencial). Usuario de solo lectura del DW.
+5. **API real**: **esqueleto ✅ 30/11** (`cod/api/`: Dockerfile, compose `tablero-general${SUFIJO}`, `db.js` y
+   `fuentes.js` del Gerencial, `index.js`, `test-conexion.js`; `cod/servidor/promover.sh`). Hoy: `/api/health` y
+   `/api/estado` reales (prueba el DW con `SELECT 1` cada 10 min); el resto de las rutas responde con los datos
+   inventados si `MOCK=1` (el pie dice "DATOS INVENTADOS"), o 503 sin `MOCK`. Probado en la PC sin DW.
+   **Puertos: 3007 producción / 3008 preproducción** (ocupados: 3000-3001 Productividad, 3005-3006 Gerencial;
+   confirmar con `docker ps`). Servidor: `~/FarmaPlus-TableroGeneral/api-pre` (primero) y `api`. El `.env` se
+   copia del Gerencial en el servidor (mismas credenciales del DW). **30/11: levantado en pre (3008) y
+   `test-conexion` OK** (las 7 fuentes; Estilo Salud no tiene `Cod_Barras`, que no se usa). Falta `api`
+   (producción) y, después,
+   los scripts de exploración (recetas, laboratorio, cluster, kiosco) y conectar las pantallas de a una
+   (caché, copia en disco, precalentado y `/api/resumen` como el Gerencial).
 6. Preproducción → validación contra Power BI → producción → alta en el Data Hub.
 
 ### En espera de otros
@@ -79,12 +110,16 @@
 | 24/11 | Navegación por los **4 bloques** del relevamiento. **"S/K" es un interruptor**, no una columna. Cumplimiento muestra **pesos y unidades** siempre (pueden ir en sentidos distintos) |
 | 24/11 | Semáforo de cumplimiento = el de banderas del Gerencial: verde ≥ meta, ámbar hasta 2 % abajo, rojo más abajo. La variación de un nodo compara solo lo que tiene meta; «—» = sin meta |
 | 24/11 | Cada pantalla pide sus datos al abrirse o al cambiar filtros (`firma` de filtros): cambiar un filtro no recarga las otras pantallas hasta volver a ellas |
+| 30/11 | **Fuentes = las vistas gold que usa el Gerencial** (las consultas del Power BI se migraron al DW): venta = UNION ALL de las 4 tablas `gold.FACT_*_CCI`, farmacias de `gold.FACT_Venta_Diaria_CCI` + `comercial.VW_Dim_Farmacia`, productos del MDP `DW.VW_TR_MaestroProductos_Prep`. **Recetas** de `DW.TH_Recetas` |
+| 30/11 | **S/K** = todo menos la unidad de negocio `ALIMENTOS Y BEBIDAS` (DAX `Venta Unidades_S/K`); se aplica a unidades **y a pesos** |
+| 30/11 | **Meta 1** = Ppto · **Meta 2** = Meta 2 · **Meta 3** = Acel 1 (Acel 2 no se usa). Las medidas las armamos nosotros; los objetivos salen de un **Excel en SharePoint** (se ve al llegar a ese punto) |
+| 30/11 | **#Week** como en el DAX: el mismo rango corrido 7 días (con un mes entero no es «la semana anterior»; tenerlo en cuenta) |
+| 30/11 | **Errores del Power BI que se corrigen, no se copian:** variación sin período anterior o con meta 0 = vacío (`null`), no 0 % (`DIVIDE(x,y,1)-1`, Acel con 0 → 0 %); ticket prom. MA = venta neta MA ÷ tickets MA (el BI mezcla bruta, o venta actual ÷ tickets MA); nada del parche `2.Tickets` (solo 2023-24); tickets por día + farmacia + ticket (el BI los cuenta en total y en Líder da de menos) |
+| 30/11 | **Fuera del General:** costos y margen (CMV, Contribución, $ sin IVA), reglas comerciales (RC_), «Históricas» y «Venta Unidades_ReglaOrigen» (no están en la documentación: no son importantes) |
 
 ### Preguntas abiertas
 
-- Definición de **"Históricas"** (Var% MMAA), **#Week** y **Venta Unidades_ReglaOrigen**: a confirmar.
-- **Meta 2 / Meta 3**: ¿de dónde salen? **S/K**: ¿qué clases son kiosco (¿y pañuelitos?) y afecta pesos o solo unidades?
-- Comparación interanual con rango parcial: ¿mismos días del año anterior? (pendiente del relevamiento).
+- Comparación interanual con rango parcial: ¿mismos días del año anterior? (el Gerencial usa los mismos días; para un día suelto, 364 días antes).
 - ¿El General también arranca en tema oscuro como el Gerencial? Hoy sigue el tema de Windows.
 
 ---
@@ -161,6 +196,7 @@ Nunca credenciales en el chat. Los comandos del servidor y el DW los corre él; 
 
 | Día | Qué se hizo |
 |---|---|
+| 30/11 | **Medidas DAX del TB13 analizadas** (Excel de Ignacio): S/K = sin `ALIMENTOS Y BEBIDAS` (unidades y pesos), Meta 1 = Ppto, Meta 3 = Acel 1; errores del BI que se corrigen; costos, margen y reglas comerciales fuera. **Fuentes = las gold del Gerencial**. **Esqueleto de la API** (Docker, conexión al DW, `/api/estado` real, pantallas con datos inventados) **levantado en pre (3008)**, `test-conexion` OK. **Exploración del DW**: descripción, laboratorio y marca en el MDP; cluster en `VW_Dim_Farmacia`; kiosco confirmado; recetas en `DW.TH_Recetas` (solo Plex desde 2025, datos personales: nunca `SELECT *`), definición pendiente |
 | 24/11 | Análisis del **relevamiento de Victor** y de las 13 páginas del Power BI: estructura propuesta viable (responsable = zonal; faltan Meta 2/3, S/K y cluster; Resumen KPI con Tickets roto). **Navegación por 4 bloques** y **prototipos de todas las pantallas** (Mes a mes, Cumplimiento, Ranking de tiendas, Buscador de productos, Productos, Laboratorio, Categorías) con sus endpoints en el mock (datos, zonales, productos y laboratorios inventados). Tabla reutilizable (orden, árbol, columna fija en celular). Arreglos: transiciones cortadas ya no dejan error en consola; en celular el estado es solo el punto y los gráficos mes a mes se leen. Demo regenerado |
 | 19/11 | Repo en GitHub (`Farmaplus-DataAI/FarmaPlus-TableroGeneral`), primer push. Mock 100 % inventado; maqueta original y capturas fuera del repo. Archivo de demostración (`armar-demo.js`) |
 | 18/11 | Maqueta de Claude Design pasada a **HTML + JS plano** (sin React ni CDN) con mock propio. **Vidrio estilo Apple** (v2 elegida sobre plana y v3). **Tema claro/oscuro** con fundido, **scroll vivo**, **calendario** como único filtro de fecha, **carteles «i»**. **Contrato alineado con el Gerencial** (`/api/estado`, `/api/filtros`, `/api/kpis`, `promedio`, captura oscura). **Multiselección** en Origen y Sucursales. **`/api/resumen`** en el mock con la forma del Gerencial. README, CLAUDE.md, STATUS.md, .gitignore |
