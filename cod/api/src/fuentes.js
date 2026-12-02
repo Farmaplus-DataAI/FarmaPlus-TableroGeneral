@@ -157,7 +157,9 @@ const VISTA_LIDER = 'gold.VW_Tablero_Comando_Lider_Detalle';
 // Como contar recetas, unidades e importe: a definir con explorar-2.js.
 const RECETAS = {
   nombre: 'DW.TH_Recetas',
-  columnas: { origen: 'Origen', sucursal: 'Sucursal', receta: 'IDReceta', fecha: 'FechaDispensacion', unidades: 'Cantidad' }
+  columnas: { origen: 'Origen', sucursal: 'Sucursal', receta: 'IDReceta', fecha: 'FechaDispensacion', unidades: 'Cantidad', tipo: 'Tipo' },
+  // Origenes que tiene la tabla: si el filtro de origen no incluye ninguno, recetas = null.
+  origenes: ['Plex']
 };
 
 // Columnas del maestro (MDP) que usa el General ademas de unidad de negocio y clase
@@ -167,8 +169,11 @@ const MAESTRO_EXTRA = { descripcion: 'DESCRIPCION', laboratorio: 'Laboratorio', 
 // Cluster de cada farmacia: comercial.VW_Dim_Farmacia.cluster (char; vacio en las administrativas).
 const CLUSTER = { columna: 'cluster' };
 
-// S/K (sin kiosco) = todo menos esta unidad de negocio del maestro (DAX "Venta Unidades_S/K").
-// Se aplica a unidades y a pesos. Texto verificado en el MDP el 30/11.
-const KIOSCO = { udn: 'ALIMENTOS Y BEBIDAS' };
+// S/K (sin kiosco) = sin esta unidad de negocio del maestro (DAX "Venta Unidades_S/K"; texto
+// verificado en el MDP el 30/11). SOLO AFECTA A LAS UNIDADES: nunca a la venta ni a los tickets
+// (Ignacio, 01/12). Regla de origen (DAX "Venta Unidades_ReglaOrigen", la de la tarjeta del Power
+// BI): solo los origenes de `origenes` van sin kiosco; Lider (y el resto) muestran sus unidades
+// con kiosco.
+const KIOSCO = { udn: 'ALIMENTOS Y BEBIDAS', origenes: ['Plex'] };
 
 module.exports = { FUENTES, DIMENSION, ZONAL, MAESTRO, MAESTROS, VISTA_LIDER, RECETAS, MAESTRO_EXTRA, CLUSTER, KIOSCO, base, FILTROS, AGREGADOS };

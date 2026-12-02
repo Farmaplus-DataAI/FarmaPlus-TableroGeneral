@@ -20,13 +20,18 @@
      GET /api/filtros   → { actualizado, ultimoDato, origen[], sucursal[{id,nombre,tipo}], canal[], responsable[] }
                           actualizado = último día cerrado (el front arma el rango por defecto:
                           del 1° de ese mes hasta ese día). Listas de textos; "" = todas.
-     GET /api/kpis?desde=AAAA-MM-DD&hasta=AAAA-MM-DD&origen=&sucursal=&canal=&responsable=
+     GET /api/kpis?desde=AAAA-MM-DD&hasta=AAAA-MM-DD&origen=&sucursal=&canal=&responsable=&sinKiosco=1
+                        sinKiosco=1: saca Alimentos y Bebidas SOLO de las unidades, con la regla de origen
+                        (Plex sin kiosco, Líder y Bauza con kiosco). La respuesta trae sinKiosco: true|false.
                         origen y sucursal aceptan varios valores separados por coma (ej. sucursal=101,105)
                         → { desde, hasta, metricas:{ unidades, venta, tickets, promedio }, diario[] }
          El rango desde–hasta filtra TODO el tablero (KPIs, matriz y evolutivo), igual que en
          Power BI (confirmado con el usuario el 18/11/2026).
-         cada métrica: { valor, ayer, var:{ mmaaHist, mmaa, ma, meta1, meta3 } }   (null = no aplica)
-         diario:       { fecha, semana, venta, unidades, tickets }
+         cada métrica: { valor, ayer, var:{ mmaa, ma, meta1, meta3 } }   (null = no aplica / sin dato anterior)
+                       ayer = el último día del rango. «Históricas» (mmaaHist) se sacó el 01/12.
+         diario:       { fecha, semana, venta, unidades, tickets }   (semana = WEEKNUM, empieza el domingo)
+         API real (01/12): sale de la memoria de totales por día (src/memoria.js); MMAA y MA corren el
+         rango 12 y 1 meses (un mes entero contra el mes entero); hasta 730 días; metas en null.
      Errores: { error: 'texto para el usuario' } con 500 / 503, igual que el Gerencial.
 
      GET /api/cumplimiento?<mismos filtros que /api/kpis>&sinKiosco=1
@@ -36,12 +41,14 @@
              var:{ unidades:[m1,m2,m3], venta:[m1,m2,m3] } }       var% contra Meta 1, 2 y 3; null = sin meta
            zonal: + tiendas (cantidad) · tienda: + id, cluster · clase: + kiosco (true si sale con S/K)
          La variación de un nodo compara SOLO lo que tiene meta (ej. Alimentos y Bebidas no tiene meta
-         en unidades). sinKiosco=1 saca las clases de kiosco de pesos y unidades. responsable = zonal.
-         Pendiente de definir con el área: de dónde salen Meta 2 y 3, qué clases son kiosco, cluster.
+         en unidades). sinKiosco=1 saca Alimentos y Bebidas SOLO de las unidades (01/12). responsable = zonal.
+         Meta 1 = Ppto, Meta 2 = Meta 2, Meta 3 = Acel 1 (Excel de objetivos en SharePoint, pendiente).
 
      Resto de las pantallas (prototipos 24/11; todas aceptan los mismos filtros que /api/kpis):
      GET /api/mensual       → { anio, hasta, meses[{ mes:'AAAA-MM', venta, unidadesSK, tickets, recetas }], ytd{ venta, unidadesSK, tickets, recetas } }
                               cada serie: { valor, ant, var }   (mes en curso: contra los mismos días del año anterior)   [Resumen KPI]
+                              ytd = solo var% por serie. API real (02/12): unidadesSK con la regla de origen; recetas
+                              de DW.TH_Recetas (solo Plex, desde 2025; null si el origen no incluye Plex)
      GET /api/benchmark&cluster=A → { tiendas[{ id, nombre, zonal, cluster, unidades, venta, tickets, ticketProm,
                               pesosPorUnidad, unidadesPorTicket, var:{ unidades|venta:{ week, ma, mmaa, meta1 } } }],
                               clases[{ linea, nombre, unidades, venta, var:{ unidades|venta:{ week, ma } } }], total }   [Bench Tiendas + Catman]

@@ -10,11 +10,63 @@
 
 ## 1. En qué quedamos y qué sigue
 
+**⚠️ PRIORIDAD PENDIENTE — validaciones contra el Power BI (postergadas por Ignacio el 02/12):**
+- Dashboard: unidades S/K nov-2026 Plex (esperado ~1.664.638 vs 1.666.263) y sin filtro de origen (Líder);
+  diferencias chicas de venta y tickets (−0,09 %).
+- Mes a mes contra Resumen KPI (Plex): venta, tickets, unidades S/K y recetas (recetas puede dar distinto: el BI
+  contaba líneas de venta con receta).
+- Recetas: farmacias 41, 52, 3863 y 3886 tienen recetas pero no venta en 90 días (¿cerradas o código nuevo?).
+Recetas en pre: armadas en 32 s; 98 de 102 farmacias coinciden con la venta (mismo código).
+
+**02/12 — cambios de diseño pedidos por Ignacio:**
+- **Mes a mes sale del menú** (no se entendía qué mostraba). `renderMesAMes` y `/api/mensual` quedan hechos por si
+  sus gráficos pasan a otra hoja (a decidir).
+- **Tarjetas del Dashboard:** se quiere que los cuatro totalizadores tengan el mismo peso (hoy la venta es
+  protagonista). Modelos para elegir en `demo/modelos-tarjetas.html` (A clásica pareja, B con evolución,
+  C barras de comparación, D semáforo, E variación protagonista; datos inventados). **Elegido: A.** Ignacio pidió
+  probar **liquid glass**: en la misma página, A con vidrio actual contra A con liquid glass (refracción con filtro
+  SVG `feDisplacementMap` sobre `backdrop-filter`, solo Chrome/Edge; brillo en el borde con sombras internas; en
+  Safari/Firefox queda como el vidrio actual). **Aplicado al Dashboard (02/12):** «01 · Lectura rápida» son 4
+  tarjetas iguales (Modelo A) con liquid glass, sin el fondo de la demo: el fondo del tablero un poco más intenso
+  detrás de las tarjetas y una trama muy suave. Se sacó el texto de lectura que hablaba solo de la venta. Respaldo
+  sin vidrio en captura, transparencia reducida, alto contraste y navegadores sin `backdrop-filter`. Probado con
+  el mock (temas, celular, captura). **Matriz comparativa sacada** (repetía las tarjetas): el Dashboard queda
+  01 · Lectura rápida + 02 · Evolutivo diario.
+
 **Para retomar (30/11 → próxima sesión):**
-1. **Decidir «Recetas»** (Mes a mes): recetas reales de `DW.TH_Recetas` (solo Plex, desde 2025; recomendado) o
-   ventas con receta de las tablas gold (todos los orígenes, desde 2019). Si son las reales: qué son los tipos
-   **RM** y **TF**, y confirmar recetas sin NC y unidades restando NC. Detalle en el paso 3 de abajo.
-2. Con eso, **`doc/01_Contrato_Datos.md`** (pantalla → dato → fuente → endpoint) y empezar a **conectar las
+1. ✅ **«Recetas» = recetas reales de `DW.TH_Recetas`** (decidido 01/12; solo Plex, desde 2025). Regla: recetas
+   distintas por `Sucursal` + `IDReceta` **sin NC** (como los tickets); unidades = `Cantidad` restando las NC;
+   fecha `FechaDispensacion`. Tipos (documentación, 01/12): FV = factura de venta, TF = ticket fiscal, RM =
+   recibo manual (los tres cuentan) y NC = nota de crédito (se excluye). Detalle en el paso 3 de abajo. **Solo números generales** (total de recetas por mes,
+   contra el año anterior, con los filtros del tablero): el detalle de recetas (obra social, producto, paciente)
+   va en el **Tablero de Compras**, no en el General.
+   **Dashboard conectado (01/12, falta probarlo en pre):** `src/memoria.js` (totales por día × farmacia × origen ×
+   canal desde `MEMORIA_DESDE`, por defecto 2023-01-01, con copia en disco y refrescos como el Gerencial),
+   `src/ventas.js` (fechas, farmacias, zonales: copiados del Gerencial) y `src/dashboard.js` (`/api/filtros`,
+   `/api/kpis`). Mientras la memoria se arma la primera vez, responden 503 «se están cargando». MMAA y MA corren
+   el rango 12 y 1 meses (mes entero contra mes entero); metas en `null`. Se sacó «Históricas» de la matriz. El
+   pie dice qué es real y qué inventado (`mock: 'parcial'`). Probado en la PC con un DW falso. `explorar-2.js`
+   borrado. **01/12 en pre:** memoria armada en 279 s (131.532 filas, ene-2023 a 30/11). **Validación nov-2026,
+   Plex, contra el Power BI:** venta $40.676 vs $40.712 mill. (−0,09 %), tickets 977.412 vs 978.314 (−0,09 %),
+   ticket prom., Var% MMAA de venta y «ayer» de venta y tickets iguales. **Unidades +7,5 %** (1.791.823 vs
+   1.666.263; ayer 53.857 vs 50.632). Descartado que sean las NC (ya vienen en negativo) o decimales: **el DW da
+   exactamente lo del tablero**, el Power BI cuenta 125.560 unidades menos. Sospecha: deja afuera líneas con
+   unidades y sin venta (regalos, promos, bolsas) u otro grupo; `diag-unidades.js` (2ª vuelta) lo busca.
+   **Resultado:** no hay líneas sin venta (116 unidades). `ALIMENTOS Y BEBIDAS` = 127.185 unidades ($169 mill.):
+   1.791.823 − 127.185 = 1.664.638 ≈ Power BI 1.666.263 (+0,1 %, la misma diferencia chica que venta y tickets).
+   **La tarjeta del Power BI usa la regla de origen** (Plex S/K, Líder con kiosco; confirmado por Ignacio). Hecho
+   (01/12): la memoria guarda las unidades de kiosco por fila (formato 2: **se rearma al subirlo**), `/api/kpis`
+   acepta `sinKiosco=1` y el front tiene el interruptor. En pre la memoria tarda ~13 min en armarse (16 s por
+   mes por el cruce con el maestro; se puede bajar a ~5 min leyendo una vez la lista de productos de kiosco).
+   La validación de unidades sigue en otra ventana.
+   **Mes a mes conectado (02/12, falta probarlo en pre):** `src/mensual.js` (`/api/mensual`: venta, tickets y
+   unidades S/K de la memoria; meses del año de «hasta», el mes en curso contra los mismos días; YTD solo con
+   meses que tienen los dos años) y `src/recetas.js` (memoria de recetas por día × farmacia desde
+   `DW.TH_Recetas`, solo conteos, sin NC; copia en disco `recetas.json`). Recetas = `null` si el origen no
+   incluye Plex; el canal no aplica. Al armarse, el log controla que los códigos de farmacia de recetas
+   coincidan con los de la venta.
+   Después: seguir con Mes a mes.
+2. ✅ **`doc/01_Contrato_Datos.md`** (01/12: fuentes, reglas, filtros y estado de cada pantalla). Sigue: **conectar las
    pantallas al DW de a una**, arrancando por Dashboard (`/api/filtros` + `/api/kpis`, reutilizando `ventas.js` y
    la memoria del Gerencial). Cada una se prueba en pre (3008) antes de seguir.
 3. Borrar `src/explorar-2.js` (PC y servidor) cuando se cierre recetas.
@@ -111,7 +163,8 @@
 | 24/11 | Semáforo de cumplimiento = el de banderas del Gerencial: verde ≥ meta, ámbar hasta 2 % abajo, rojo más abajo. La variación de un nodo compara solo lo que tiene meta; «—» = sin meta |
 | 24/11 | Cada pantalla pide sus datos al abrirse o al cambiar filtros (`firma` de filtros): cambiar un filtro no recarga las otras pantallas hasta volver a ellas |
 | 30/11 | **Fuentes = las vistas gold que usa el Gerencial** (las consultas del Power BI se migraron al DW): venta = UNION ALL de las 4 tablas `gold.FACT_*_CCI`, farmacias de `gold.FACT_Venta_Diaria_CCI` + `comercial.VW_Dim_Farmacia`, productos del MDP `DW.VW_TR_MaestroProductos_Prep`. **Recetas** de `DW.TH_Recetas` |
-| 30/11 | **S/K** = todo menos la unidad de negocio `ALIMENTOS Y BEBIDAS` (DAX `Venta Unidades_S/K`); se aplica a unidades **y a pesos** |
+| 30/11 | **S/K** = todo menos la unidad de negocio `ALIMENTOS Y BEBIDAS` (DAX `Venta Unidades_S/K`) |
+| 01/12 | **S/K afecta SOLO a las unidades**, nunca a la venta ni a los tickets (corrige lo del 30/11). **Regla de origen** (DAX `Venta Unidades_ReglaOrigen`, la de la tarjeta del Power BI): Plex sin kiosco, Líder (y Bauza) con kiosco; en `fuentes.js` `KIOSCO.origenes`. **Interruptor S/K en el Dashboard**, compartido con Cumplimiento, arranca prendido |
 | 30/11 | **Meta 1** = Ppto · **Meta 2** = Meta 2 · **Meta 3** = Acel 1 (Acel 2 no se usa). Las medidas las armamos nosotros; los objetivos salen de un **Excel en SharePoint** (se ve al llegar a ese punto) |
 | 30/11 | **#Week** como en el DAX: el mismo rango corrido 7 días (con un mes entero no es «la semana anterior»; tenerlo en cuenta) |
 | 30/11 | **Errores del Power BI que se corrigen, no se copian:** variación sin período anterior o con meta 0 = vacío (`null`), no 0 % (`DIVIDE(x,y,1)-1`, Acel con 0 → 0 %); ticket prom. MA = venta neta MA ÷ tickets MA (el BI mezcla bruta, o venta actual ÷ tickets MA); nada del parche `2.Tickets` (solo 2023-24); tickets por día + farmacia + ticket (el BI los cuenta en total y en Líder da de menos) |

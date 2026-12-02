@@ -305,7 +305,7 @@ button{font-family:inherit;color:inherit}
 /* ── 02 · Matriz ─────────────────────────────────────── */
 .mtx{overflow-x:auto}
 .mtx-in{min-width:980px}
-.mtx-g{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1.1fr) repeat(5,minmax(0,1fr)) minmax(0,1.05fr);gap:12px}
+.mtx-g{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1.1fr) repeat(4,minmax(0,1fr)) minmax(0,1.05fr);gap:12px}
 .mtx-cab{align-items:end;padding:16px 24px 12px;border-bottom:1px solid var(--line2);background:color-mix(in srgb,var(--seg-on) 35%,transparent);border-radius:var(--r-card) var(--r-card) 0 0}
 .mtx-cab .r{text-align:right}
 .col-cab{display:flex;flex-direction:column;align-items:flex-end;gap:3px}
@@ -605,6 +605,40 @@ html.tema-fade,html.tema-fade *{transition:background-color .4s ease,color .4s e
   .sk-lect>div,.sk-lect>div+div{flex-basis:100%}
 }
 
+/* ── Totalizadores del Dashboard (02/12): cuatro tarjetas iguales, «Modelo A», con liquid glass ──
+   Liquid glass = 4 capas: .ef (lo de atrás desenfocado y deformado por el filtro SVG #refraccion;
+   la deformación solo la hacen Chrome y Edge), .ti (tinte para que se lea), .br (brillo del borde),
+   .co (contenido). Detrás, el fondo del tablero un poco más intenso y una trama muy suave, para que la
+   refracción tenga algo que deformar. */
+.kpis-esc{position:relative;isolation:isolate}
+.kpis-esc::before{content:"";position:absolute;inset:-36px -48px;z-index:-1;pointer-events:none;border-radius:40px;
+  background:radial-gradient(34% 70% at 12% 55%,var(--kf-1),transparent 72%),radial-gradient(30% 75% at 46% 35%,var(--kf-2),transparent 72%),
+  radial-gradient(32% 70% at 86% 60%,var(--kf-3),transparent 72%);filter:blur(18px)}
+.kpis-esc::after{content:"";position:absolute;inset:-12px;z-index:-1;pointer-events:none;
+  background:repeating-linear-gradient(115deg,var(--kf-raya) 0 1.5px,transparent 1.5px 22px);
+  -webkit-mask:radial-gradient(75% 90% at 50% 50%,#000 30%,transparent 80%);mask:radial-gradient(75% 90% at 50% 50%,#000 30%,transparent 80%)}
+:root{--kf-1:rgba(0,83,166,.20);--kf-2:rgba(30,156,198,.18);--kf-3:rgba(105,109,196,.18);--kf-raya:rgba(14,26,46,.035);
+  --lg-tinte:rgba(255,255,255,.58);--lg-brillo:inset 1.5px 1.5px 1px rgba(255,255,255,.9),inset -1px -1px 1px rgba(255,255,255,.55),inset 0 0 0 1px rgba(255,255,255,.4)}
+:root[data-theme="dark"]{--kf-1:rgba(36,110,235,.30);--kf-2:rgba(30,170,215,.22);--kf-3:rgba(122,98,240,.26);--kf-raya:rgba(255,255,255,.035);
+  --lg-tinte:rgba(14,22,40,.45);--lg-brillo:inset 1.5px 1.5px 1px rgba(255,255,255,.36),inset -1px -1px 1px rgba(255,255,255,.16),inset 0 0 0 1px rgba(255,255,255,.09)}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+.lg{position:relative;border-radius:var(--r-card);isolation:isolate;box-shadow:var(--glass-shadow)}
+.lg>.ef{position:absolute;inset:0;z-index:0;border-radius:inherit;overflow:hidden;-webkit-backdrop-filter:blur(3px) saturate(170%);backdrop-filter:blur(3px) saturate(170%);filter:url(#refraccion)}
+.lg>.ti{position:absolute;inset:0;z-index:1;border-radius:inherit;background:var(--lg-tinte)}
+.lg>.br{position:absolute;inset:0;z-index:2;border-radius:inherit;pointer-events:none;box-shadow:var(--lg-brillo)}
+.lg>.br::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(135deg,rgba(255,255,255,.26),rgba(255,255,255,0) 38%,rgba(255,255,255,0) 70%,rgba(255,255,255,.09));mix-blend-mode:overlay}
+.lg>.co{position:relative;z-index:3}
+.kc .co{padding:22px 22px 18px;display:flex;flex-direction:column;height:100%}
+.kc-big{display:flex;align-items:baseline;gap:6px;margin:18px 0 16px;white-space:nowrap}
+.kc-big b{font-size:42px;font-weight:600;letter-spacing:-.035em;line-height:1}
+.kc-big span{font-size:17px;font-weight:500;color:var(--ink2)}
+.kc-fila{display:flex;flex-wrap:wrap;gap:8px 16px;padding-top:12px;border-top:1px solid var(--line);margin-top:auto}
+.kc-fila>div{display:flex;align-items:baseline;gap:6px;font-size:14px;font-weight:600;white-space:nowrap}
+.kc-pie{display:flex;justify-content:space-between;align-items:baseline;margin-top:12px;font-size:14px}
+.kc-pie b{font-weight:600;color:var(--ink5)}
+@media (max-width:1180px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.kpis{grid-template-columns:1fr;gap:14px}.kc-big b{font-size:36px}.kpis-esc::before{inset:-24px -16px}}
+
 /* ── Accesibilidad y respaldo: superficies opacas ────── */
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
   :root{--glass-chrome:rgba(255,255,255,.96);--glass-card:#fff;--glass-pop:#fff;--glass-hdr:rgba(255,255,255,.97)}
@@ -614,6 +648,11 @@ html.tema-fade,html.tema-fade *{transition:background-color .4s ease,color .4s e
   :root{--glass-chrome:#fff;--glass-card:#fff;--glass-pop:#fff;--glass-hdr:#fff}
   :root[data-theme="dark"]{--glass-chrome:#1A2338;--glass-card:#141C2F;--glass-pop:#1A2338;--glass-hdr:#0E1528}
   .card,.hdr,.chip,.pop,.toast,.btn,.aviso,.tip{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+  .lg>.ef,.kpis-esc::after{display:none}
+  .lg>.ti{background:var(--glass-card)}
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .lg>.ti{background:var(--glass-card)}
 }
 @media (prefers-reduced-motion:reduce){
   .pop,.toast,.tip{transition:opacity .15s linear}
@@ -622,7 +661,8 @@ html.tema-fade,html.tema-fade *{transition:background-color .4s ease,color .4s e
   .rv{transform:none;transition:opacity .3s linear}
 }
 @media (forced-colors:active){
-  .card,.chip,.pop,.btn,.tip{border:1px solid CanvasText}
+  .card,.chip,.pop,.btn,.tip,.lg{border:1px solid CanvasText}
+  .lg>.ef,.lg>.br,.kpis-esc::before,.kpis-esc::after{display:none}
 }
 
 /* ── Modo captura (?captura=1) para el mail del Data Hub: 1366 px, tema oscuro, sin vidrio ni animaciones ── */
@@ -631,12 +671,22 @@ html.captura[data-theme]{--pad:40px;--glass-chrome:#1A2338;--glass-card:#141C2F;
 html.captura *,html.captura *::before,html.captura *::after{transition:none!important;animation:none!important}
 html.captura .hdr{position:relative}
 html.captura .card,html.captura .hdr{-webkit-backdrop-filter:none;backdrop-filter:none}
+html.captura .lg>.ef,html.captura .kpis-esc::before,html.captura .kpis-esc::after{display:none}
+html.captura .lg>.ti{background:var(--glass-card)}
 html.captura .fondo{display:none}
 html.captura #nav-sec,html.captura .subtabs,html.captura #btn-export,html.captura #btn-tema,html.captura .filtros,html.captura .modo,html.captura .info-w{display:none!important}
 </style>
 </head>
 <body>
 <div class="fondo" aria-hidden="true"></div>
+<!-- Refracción del liquid glass de las tarjetas (.lg > .ef): deforma lo de atrás con un ruido suave -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <filter id="refraccion" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency="0.008 0.012" numOctaves="2" seed="7" result="ruido"/>
+    <feGaussianBlur in="ruido" stdDeviation="3" result="suave"/>
+    <feDisplacementMap in="SourceGraphic" in2="suave" scale="60" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+</svg>
 <div id="pre-banner" class="banner-pre" hidden>PREPRODUCCIÓN · VERSIÓN EN PRUEBA</div>
 
 <header class="hdr">
@@ -711,7 +761,10 @@ const MOSTRAR_VALIDACION = true;   // marcas «pendiente de validación»
 /* Estructura propuesta en el relevamiento (24/11): Dashboard + 3 bloques que reúnen las páginas del Power BI.
    [id, nombre, páginas del Power BI que reemplaza]. Geolocalización e Info Farmacias: a decidir. */
 const SECTIONS = [
-  { id: 'dashboard', label: 'Dashboard', subs: [['dashboard', 'Dashboard', '0. Dashboard'], ['mes-a-mes', 'Mes a mes', 'Resumen KPI']] },
+  // 02/12: «Mes a mes» (Resumen KPI) se sacó del menú por pedido del área (no se entendía qué mostraba).
+  // Su pantalla (renderMesAMes) y /api/mensual siguen hechos, por si los gráficos pasan a otra hoja:
+  // para volver a mostrarla, agregar ['mes-a-mes', 'Mes a mes', 'Resumen KPI'] a estos subs.
+  { id: 'dashboard', label: 'Dashboard', subs: [['dashboard', 'Dashboard', '0. Dashboard']] },
   { id: 'cumplimiento', label: 'Cumplimiento', subs: [['cumplimiento', 'Por zonal y tienda', 'Objetivos x Tienda']] },
   { id: 'benchmark', label: 'Benchmark', subs: [['ranking', 'Ranking de tiendas', 'Bench Tiendas · Benchmark Tienda/Catman'], ['buscador', 'Buscador de productos', 'Bench Tienda/Producto']] },
   { id: 'producto', label: 'Producto y laboratorio', subs: [['productos', 'Productos', 'Producto'], ['laboratorio', 'Laboratorio', 'Laboratorio'], ['categorias', 'Categorías', 'MDM · Categorias']] },
@@ -724,11 +777,11 @@ const DOW = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
 
 /* ── Textos de los carteles «i» ───────────────────────── */
 const INFO = {
-  lectura: '<b>Resumen del período elegido.</b><ul><li><b>Venta $</b>: venta neta en millones de pesos.</li><li><b>Var% MMAA</b>: variación contra el mismo período del año anterior.</li><li><b>Ayer</b>: el último día con datos del rango elegido.</li></ul>',
+  lectura: '<b>Resumen del período elegido</b>, una tarjeta por métrica.<ul><li><b>MMAA</b>: contra el mismo período del año anterior.</li><li><b>MA</b>: contra el mismo período del mes anterior.</li><li><b>Meta 1 / Meta 3</b>: contra los objetivos (unidades y venta).</li><li><b>Ayer</b>: el último día del rango elegido.</li><li><b>Venta $</b> va en millones de pesos.</li></ul>',
   matriz: '<b>Cada métrica comparada contra distintas referencias.</b><ul><li><b>Var% MMAA</b>: contra el mismo período del año anterior.</li><li><b>Var% MA</b>: contra el mes anterior.</li><li><b>Var% Meta1 / Meta3</b>: contra los objetivos.</li><li><b>Históricas</b>: definición a confirmar.</li></ul>Las microbarras muestran la variación en escala ±50 %. El punto naranja marca definiciones pendientes de validar con el área.',
   cumpTotal: '<b>Cómo viene la compañía contra sus metas</b> en el rango elegido.<ul><li><b>Meta 1, 2 y 3</b>: objetivos escalonados, cada uno más exigente que el anterior. Los tres son oficiales.</li><li>Se muestran <b>pesos y unidades</b> porque pueden ir en sentidos distintos.</li><li>Tocá un zonal para filtrar todo el tablero por sus tiendas; tocalo de nuevo para sacar el filtro.</li></ul>',
   cumpTabla: '<b>Variación contra cada meta</b>, de zonal a tienda, línea y clase. Tocá una fila para abrirla y un encabezado para ordenar.<ul><li><b>Verde</b>: llegó a la meta. <b>Ámbar</b>: hasta 2 % abajo. <b>Rojo</b>: más de 2 % abajo (mismo criterio que el Gerencial).</li><li><b>«—»</b>: esa fila no tiene meta (por ejemplo, Alimentos y Bebidas no tiene meta en unidades).</li><li>La variación de una fila compara solo lo que tiene meta.</li></ul>',
-  mesAMes: '<b>Cómo viene cada mes del año contra el mismo mes del año anterior</b> (página Resumen KPI).<ul><li><b>YTD</b>: de enero hasta la fecha, contra el mismo tramo del año anterior.</li><li><b>Unidades sin kiosco</b>: como en el Power BI.</li><li>En el Power BI el gráfico de Tickets está vacío: acá se muestra.</li></ul>Los filtros de origen, sucursal, canal y responsable aplican; el año sale del filtro Fecha.',
+  mesAMes: '<b>Cómo viene cada mes del año contra el mismo mes del año anterior</b> (página Resumen KPI).<ul><li><b>YTD</b>: de enero hasta la fecha, contra el mismo tramo del año anterior.</li><li><b>Unidades sin kiosco</b>: como en el Power BI, Plex sin Alimentos y Bebidas; Líder y Bauza con kiosco.</li><li><b>Recetas</b>: recetas dispensadas (sin notas de crédito). El DW las tiene solo de Plex y desde 2025; el canal no aplica.</li><li>En el Power BI el gráfico de Tickets está vacío: acá se muestra.</li></ul>Los filtros de origen, sucursal, canal y responsable aplican; el año sale del filtro Fecha.',
   ranking: '<b>Cómo vende cada tienda</b> (Bench Tiendas).<ul><li>Variación contra la <b>semana anterior</b>, el <b>mes anterior</b>, el <b>año anterior</b> y la <b>Meta 1</b>.</li><li><b>Ticket promedio</b>, <b>pesos por unidad</b> y <b>unidades por ticket</b>: cómo es la venta, no solo cuánto.</li><li>Elegí <b>Unidades o Pesos</b> y filtrá por <b>cluster</b> para comparar tiendas parecidas.</li></ul>',
   catman: '<b>Cómo se mueve cada clase</b> (Benchmark Tienda/Catman): unidades y pesos contra la semana y el mes anterior, para las tiendas filtradas.',
   buscador: '<b>Cuánto vendió cada tienda de un producto</b> (Bench Tienda/Producto). En el Power BI es una matriz producto × tienda muy pesada; acá se elige el producto y se ven sus tiendas. <b>A validar con los zonales.</b>',
@@ -736,7 +789,7 @@ const INFO = {
   porFarmacia: '<b>Variación de unidades contra el año anterior</b> por farmacia, de la que más cae a la que más crece.',
   laboratorio: '<b>Ventas por laboratorio</b>: unidades y pesos del rango, contra el mes y el año anterior, y la evolución de los últimos 12 meses.',
   categorias: '<b>Ventas por unidad de negocio y clase, mes a mes</b> (MDM y Categorias). Elegí pesos o unidades. Total: los 12 meses; Año ant.: variación contra el mismo período del año anterior.',
-  sk: '<b>Sin kiosco (S/K)</b>: saca de pesos y unidades las clases de kiosco (golosinas, snacks, bebidas, pañuelitos). Qué clases cuentan como kiosco está <b>a confirmar</b> con el área.',
+  sk: '<b>Sin kiosco (S/K)</b>: saca de las <b>unidades</b> la unidad de negocio Alimentos y Bebidas. No cambia la venta ni los tickets. Como en el Power BI, se aplica a Plex; Líder y Bauza muestran sus unidades con kiosco.',
   evolutivo: '<b>Venta $, unidades y tickets día por día</b> dentro del rango elegido.<ul><li><b>Paneles</b>: cada serie con su propia escala.</li><li><b>Índice comparado</b>: cada serie dividida por su promedio (= 100) para comparar tendencias.</li></ul>Sombreado: fin de semana. Línea punteada: cambio de semana. Pasá el mouse (o tocá) un día para ver sus valores.',
 };
 
@@ -766,13 +819,6 @@ const METRICAS = {
   tickets:    { nombre: 'Tickets',      sub: 'Tickets',          get color() { return COL.t; },  fmt: fmtInt },
   promedio: { nombre: 'Ticket prom.', sub: 'Ticket Prom Neto', get color() { return COL.tp; }, fmt: fmtPesos },
 };
-const COLS_MATRIZ = [
-  { k: 'mmaaHist', pre: 'Históricas', label: 'VAR% MMAA', pend: true },
-  { k: 'mmaa',     pre: '',           label: 'VAR% MMAA' },
-  { k: 'ma',       pre: '',           label: 'VAR% MA' },
-  { k: 'meta1',    pre: '',           label: 'VAR% META1', pend: true },
-  { k: 'meta3',    pre: '',           label: 'VAR% META3', pend: true },
-];
 const FILTROS = [
   { k: 'fecha',   label: 'Fecha' },          // rango desde–hasta (calendario)
   { k: 'origen',  label: 'Origen, Tipo' },
@@ -790,7 +836,7 @@ const st = {
   dash: { data: null, loading: false, error: null, firma: null },
   // Cumplimiento: datos, S/K, filas abiertas del árbol (zonal › tienda › línea) y orden de la tabla
   cump: { data: null, loading: false, error: null, firma: null },
-  sk: false, abiertos: new Set(), orden: { col: 'venta', dir: -1 },
+  sk: true, abiertos: new Set(),   // sk: interruptor S/K, compartido por Dashboard y Cumplimiento (arranca prendido, como el Power BI) orden: { col: 'venta', dir: -1 },
   // Resto de las pantallas: datos por pantalla, orden de cada tabla y controles propios
   v: {}, ordenes: {}, medida: { ranking: 'unidades', categorias: 'venta' }, cluster: '',
   busq: '', prodSel: null, prodLista: null, prodListaFirma: null,
@@ -892,7 +938,8 @@ async function cargarEstado() {
     st.estado = e;
     $('#pre-banner').hidden = e.entorno !== 'pre';
     if (e.entorno === 'pre' && !document.title.startsWith('[PRE]')) document.title = '[PRE] ' + document.title;
-    $('#pie-fuente').textContent = e.mock ? 'DATOS INVENTADOS · SERVIDOR DE PRUEBA (MOCK)' : 'FUENTE: DATA WAREHOUSE FARMAPLUS';
+    $('#pie-fuente').textContent = e.mock === 'parcial' ? 'DASHBOARD: DATA WAREHOUSE FARMAPLUS · RESTO DE LAS PANTALLAS: DATOS INVENTADOS'
+      : e.mock ? 'DATOS INVENTADOS · SERVIDOR DE PRUEBA (MOCK)' : 'FUENTE: DATA WAREHOUSE FARMAPLUS';
   } catch (err) { /* sin red: se deja el último estado conocido */ }
   pintarEstado();
 }
@@ -922,7 +969,9 @@ const qsFiltros = (extra = {}) => {
   Object.entries(Object.assign({}, st.f, extra)).forEach(([k, v]) => { if (v != null && v !== '' && v !== false) q.set(k, v === true ? '1' : v); });
   return q;
 };
-const firmaKpis = () => qsFiltros().toString();
+const firmaKpis = () => qsFiltros({ sinKiosco: st.sk }).toString();
+// Interruptor S/K (Dashboard y Cumplimiento): saca el kiosco SOLO de las unidades.
+const swSK = () => `<button type="button" class="switch${st.sk ? ' on' : ''}" data-sk role="switch" aria-checked="${st.sk}"><span class="sw"><i></i></span>Sin kiosco (S/K)</button>${info(INFO.sk, 'der')}`;
 const firmaCump = () => qsFiltros({ sinKiosco: st.sk }).toString();
 
 // Cumplimiento: /api/cumplimiento (zonal › tienda › línea › clase contra Meta 1, 2 y 3)
@@ -954,7 +1003,7 @@ async function cargarKpis() {
   dashCtl = new AbortController();
   st.dash.firma = firmaKpis(); st.dash.loading = true; st.dash.error = null;
   renderVista(); pintarEstado();
-  const q = qsFiltros();
+  const q = qsFiltros({ sinKiosco: st.sk });
   try {
     const data = await api('/api/kpis?' + q, dashCtl.signal);
     if (id !== dashSeq) return;                      // el usuario cambió los filtros: respuesta vieja
@@ -1248,72 +1297,37 @@ function renderDashboard() {
     return;
   }
   const data = d.data;
+  METRICAS.unidades.sub = data.sinKiosco ? 'Venta Unidades S/K' : 'Venta Unidades';
   const met = data.metricas || {};   // { unidades, venta, tickets, promedio } — mismas claves que el Gerencial
   const g = k => met[k] || { valor: null, ayer: null, var: {} };
-  const venta = g('venta'), vv = venta.var || {};
-
-  /* 01 · Lectura rápida */
-  const hero = `<div>
-      ${metTit(METRICAS.venta, true)}
-      <div class="hero"><b>${venta.valor == null ? '—' : '$' + fmtInt(venta.valor / 1e6)}</b><span>mill.</span></div>
-      <div class="hero-pie">
-        <div><span class="num" style="color:${colorVar(vv.mmaa)}">${flecha(vv.mmaa)}${fmtPctAbs(vv.mmaa)}</span><span class="lbl">Var% $MMAA</span></div>
-        <div><span class="lbl">Ayer</span><span class="num">${fmtMill(venta.ayer)}</span></div>
-      </div>
-    </div>
-    <p class="lectura">${lectura(met)}</p>`;
-  const ldg = ['unidades', 'tickets', 'promedio'].map(k => {
-    const m = METRICAS[k], r = g(k), x = (r.var || {}).mmaa;
-    return `<div class="ldg ldg-fila">
-      <div class="nom">${metTit(m, false, 14)}<span class="sub">${esc(m.sub)}</span></div>
-      <span class="ldg-val">${m.fmt(r.valor)}</span>
-      <span class="ldg-var" style="color:${colorVar(x)}"><span class="m-lbl lbl">MMAA</span>${flecha(x)}${fmtPctAbs(x)}</span>
-      <span class="ldg-ayer"><span class="m-lbl lbl">Ayer</span>${m.fmt(r.ayer)}</span>
-    </div>`;
-  }).join('');
-  const sec1 = `<section class="sec">${cabSec('cab1', '01 · LECTURA RÁPIDA', INFO.lectura)}
-    <div class="lect"><div class="card lect-izq" data-rv="lect-a" style="--i:0">${hero}</div>
-    <div class="card lect-der" data-rv="lect-b" style="--i:1"><div class="ldg ldg-cab lbl"><span></span><span>Período</span><span>Var% MMAA</span><span>Ayer</span></div>${ldg}</div></div>
-  </section>`;
-
-  /* 02 · Matriz comparativa */
-  const celda = x => {
-    if (x == null) return `<div class="celda"><span class="n" style="color:${COL.nulo}">—</span><div class="micro vacia"><div class="tick"></div></div></div>`;
-    const w = Math.min(Math.abs(x) / 50, 1) * 36, c = colorVar(x);
-    return `<div class="celda"><span class="n" style="color:${c}">${fmtPct(x)}</span><div class="micro"><div class="tick"></div><div class="bar" style="left:${x >= 0 ? 36 : 36 - w}px;width:${Math.max(w, 1.5)}px;background:${c}"></div></div></div>`;
+  /* 01 · Lectura rápida (02/12): las cuatro métricas con el mismo peso, una tarjeta cada una («Modelo A»,
+     con liquid glass). Variaciones contra el año anterior y el mes anterior; Meta 1 y 3 solo en unidades y
+     venta (como en el Power BI; «—» mientras no estén los objetivos). */
+  const CON_METAS = ['unidades', 'venta'];
+  const tarjeta = (k, i) => {
+    const m = METRICAS[k], r = g(k), vr = r.var || {};
+    const valor = r.valor == null ? '<b>—</b>' : k === 'venta' ? `<b>$${fmtInt(r.valor / 1e6)}</b><span>mill.</span>` : `<b>${m.fmt(r.valor)}</b>`;
+    const dif = (lbl, x, conFlecha) => `<div><span class="lbl">${lbl}</span><span style="color:${colorVar(x)}">${conFlecha ? flecha(x) + fmtPctAbs(x) : fmtPct(x)}</span></div>`;
+    return `<div class="kc lg" data-rv="kc-${k}" style="--i:${i}"><div class="ef"></div><div class="ti"></div><div class="br"></div><div class="co">
+      ${metTit(m, true, 14)}
+      <div class="kc-big">${valor}</div>
+      <div class="kc-fila">${dif('MMAA', vr.mmaa, true)}${dif('MA', vr.ma, true)}${CON_METAS.includes(k) ? dif('Meta 1', vr.meta1) + dif('Meta 3', vr.meta3) : ''}</div>
+      <div class="kc-pie"><span class="lbl">Ayer</span><b>${m.fmt(r.ayer)}</b></div>
+    </div></div>`;
   };
-  const mk = c => c.pend && MOSTRAR_VALIDACION ? '<span class="mk" title="Pendiente de validación"></span>' : '';
-  const orden = ['unidades', 'venta', 'tickets', 'promedio'];
-  const filas = orden.map(k => {
-    const m = METRICAS[k], r = g(k), vr = r.var || {};
-    return `<div class="mtx-g mtx-fila"><div class="nom">${metTit(m, false, 14)}<span class="sub">${esc(m.sub)}</span></div>
-      <span class="mtx-val">${m.fmt(r.valor)}</span>${COLS_MATRIZ.map(c => celda(vr[c.k])).join('')}<span class="mtx-ayer">${m.fmt(r.ayer)}</span></div>`;
-  }).join('');
-  const cards = orden.map((k, i) => {
-    const m = METRICAS[k], r = g(k), vr = r.var || {};
-    return `<div class="card mtx-card" data-rv="mtxm-${i}" style="--i:${i}">
-      <div class="mtx-card-cab"><div class="nom">${metTit(m, false, 14)}<span class="sub">${esc(m.sub)}</span></div><span class="mtx-val">${m.fmt(r.valor)}</span></div>
-      ${COLS_MATRIZ.map(c => `<div class="mtx-card-fila"><span class="l">${mk(c)}${c.pre ? esc(c.pre) + ' · ' : ''}${esc(c.label)}</span>${celda(vr[c.k])}</div>`).join('')}
-      <div class="mtx-card-pie"><span class="lbl">Ayer</span><span>${m.fmt(r.ayer)}</span></div>
-    </div>`;
-  }).join('');
-  const sec2 = `<section class="sec">${cabSec('cab2', '02 · MATRIZ COMPARATIVA', INFO.matriz, MOSTRAR_VALIDACION ? '<span class="pend"><i></i>Definición funcional pendiente de validación</span>' : '')}
-    <div class="card mtx" data-rv="mtx"><div class="mtx-in">
-      <div class="mtx-g mtx-cab"><span class="lbl">Métrica</span><span class="lbl r">Valor</span>
-      ${COLS_MATRIZ.map(c => `<div class="col-cab"><span class="pre">${esc(c.pre)}</span><span class="l">${mk(c)}${esc(c.label)}</span></div>`).join('')}
-      <span class="lbl r">Ayer</span></div>${filas}
-    </div></div>
-    <div class="mtx-m">${cards}</div>
-    <div class="nota">Denominaciones conservadas del Power BI actual. Microbarras en escala ±50 %.</div>
+  const sec1 = `<section class="sec">${cabSec('cab1', '01 · LECTURA RÁPIDA', INFO.lectura, `<div class="cump-acc">${swSK()}</div>`)}
+    <div class="kpis-esc"><div class="kpis">${['unidades', 'venta', 'tickets', 'promedio'].map(tarjeta).join('')}</div></div>
   </section>`;
 
-  /* 03 · Evolutivo diario */
+  /* La «Matriz comparativa» se sacó el 02/12: repetía lo de las tarjetas. */
+
+  /* 02 · Evolutivo diario */
   const dias = diasDatos();
   const subt = dias.length
     ? (st.mode === 'indice' ? 'Cada serie indexada a su promedio del rango (= 100) para comparar tendencias en una misma escala'
       : `Una escala por serie, eje temporal compartido · ${textoEje(dias)}`)
     : 'Sin datos en el rango';
-  const sec3 = `<section class="sec">${cabSec('cab3', '03 · EVOLUTIVO DIARIO', INFO.evolutivo)}
+  const sec2 = `<section class="sec">${cabSec('cab2', '02 · EVOLUTIVO DIARIO', INFO.evolutivo)}
     <div class="card evo" data-rv="evo">
       <div class="evo-cab"><div class="t"><b>Evolutivo Unidades y Ticket</b><span>${esc(subt)}</span></div>
         <div class="modo">${[['paneles', 'Paneles'], ['indice', 'Índice comparado']].map(([id, l]) => `<button type="button" class="${st.mode === id ? 'on' : ''}" data-mode="${id}">${l}</button>`).join('')}</div>
@@ -1323,7 +1337,7 @@ function renderDashboard() {
   </section>`;
 
   const aviso = d.error ? `<div class="aviso">No se pudo actualizar: ${esc(d.error)}. Se muestran los datos anteriores. <button type="button" class="link" data-retry>Reintentar</button></div>` : '';
-  v.innerHTML = `<div class="dash${d.loading ? ' recargando' : ''}" ${d.loading ? 'aria-busy="true"' : ''}>${aviso}${sec1}${sec2}${sec3}</div>`;
+  v.innerHTML = `<div class="dash${d.loading ? ' recargando' : ''}" ${d.loading ? 'aria-busy="true"' : ''}>${aviso}${sec1}${sec2}</div>`;
   revelar(v);
   observarChart();
   renderChart();
@@ -1541,7 +1555,7 @@ function renderCumplimiento() {
       ${avance(vars[0], etq)}
       <div class="ctot-metas">${metas(vars)}</div>
     </div>`;
-  const sw = `<button type="button" class="switch${st.sk ? ' on' : ''}" data-sk role="switch" aria-checked="${st.sk}"><span class="sw"><i></i></span>Sin kiosco (S/K)</button>${info(INFO.sk, 'der')}`;
+  const sw = swSK();
   const tarjetaZonal = (z, i) => {
     const on = respSel === z.nombre;
     return `<button type="button" class="card cz${on ? ' on' : ''}" data-zonal="${esc(z.nombre)}" aria-pressed="${on}" data-rv="cz-${i}" style="--i:${i + 1}">
@@ -1739,7 +1753,7 @@ function barrasMes(meses, key, color, fmt) {
   const chico = innerWidth < 760;
   const W = chico ? 340 : 640, H = chico ? 170 : 200, top = 30, bot = 26, n = meses.length, cw = W / n, bw = Math.min(cw * 0.5, 30);
   const varTxtMes = v => v == null ? '—' : chico ? (v > 0 ? '+' : v < 0 ? '−' : '') + Math.round(Math.abs(v)) + '%' : fmtPct(v).replace(' %', '%');
-  const max = niceMax(Math.max(...meses.map(m => Math.max(m[key].valor || 0, m[key].ant || 0))) * 1.08);
+  const max = niceMax(Math.max(...meses.map(m => Math.max(m[key].valor || 0, m[key].ant || 0))) * 1.08) || 1;
   const y = v => H - bot - (v || 0) / max * (H - top - bot);
   const rgba = (hex, a) => { const x = parseInt(hex.slice(1), 16); return `rgba(${x >> 16},${(x >> 8) & 255},${x & 255},${a})`; };
   let s = `<defs><linearGradient id="mm-${key}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${color}"/><stop offset="1" stop-color="${rgba(color, .55)}"/></linearGradient></defs>`;
@@ -1764,7 +1778,9 @@ function renderMesAMes(d) {
     ['tickets', 'Tickets', COL.t, fmtInt], ['recetas', 'Recetas', COL.pos, fmtInt],
   ].map(([k, titulo, color, fmt], i) => `<div class="card mm" data-rv="mm-${k}" style="--i:${i}">
       <div class="mm-cab"><div><b>${titulo}</b><span>contra el mismo mes de ${x.anio - 1}</span></div><div class="mm-ytd"><span class="lbl">YTD</span>${varGrande(x.ytd[k])}</div></div>
-      ${barrasMes(x.meses, k, color, fmt)}
+      ${x.meses.every(m => m[k].valor == null)
+        ? `<div class="nota">${k === 'recetas' ? 'Sin recetas para este filtro: el DW tiene recetas solo de Plex, desde 2025.' : 'Sin datos para este filtro.'}</div>`
+        : barrasMes(x.meses, k, color, fmt)}
     </div>`).join('');
   pagina(d, `<section class="sec">${cabSec('mm1', `01 · ${x.anio} MES A MES CONTRA EL AÑO ANTERIOR`, INFO.mesAMes)}
     <div class="mm-grid">${tarjetas}</div>

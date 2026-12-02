@@ -25,10 +25,10 @@ const TICKET_PROM = 38500;
 // Tarjetas de la vista por defecto: sumas de NOV, así coinciden con el evolutivo. Variaciones inventadas.
 const sumaNov = i => NOV.reduce((s, x) => s + x[i], 0), ultNov = NOV[NOV.length - 1];
 const METRICAS_BASE = {
-  unidades: { valor: sumaNov(1),               ayer: ultNov[1],               var: { mmaaHist: -4.2, mmaa: -2.4, ma: -5.1, meta1: 1.3,  meta3: -0.6 } },
-  venta:    { valor: sumaNov(2) * TICKET_PROM, ayer: ultNov[2] * TICKET_PROM, var: { mmaaHist: 31.5, mmaa: 33.8, ma: -1.9, meta1: 4.2,  meta3: 1.8 } },
-  tickets:  { valor: sumaNov(2),               ayer: ultNov[2],               var: { mmaaHist: -3.6, mmaa: -1.7, ma: -4.3, meta1: null, meta3: null } },
-  promedio: { valor: TICKET_PROM,              ayer: TICKET_PROM,             var: { mmaaHist: 36.4, mmaa: 36.1, ma: 2.5,  meta1: null, meta3: null } },
+  unidades: { valor: sumaNov(1),               ayer: ultNov[1],               var: { mmaa: -2.4, ma: -5.1, meta1: 1.3,  meta3: -0.6 } },
+  venta:    { valor: sumaNov(2) * TICKET_PROM, ayer: ultNov[2] * TICKET_PROM, var: { mmaa: 33.8, ma: -1.9, meta1: 4.2,  meta3: 1.8 } },
+  tickets:  { valor: sumaNov(2),               ayer: ultNov[2],               var: { mmaa: -1.7, ma: -4.3, meta1: null, meta3: null } },
+  promedio: { valor: TICKET_PROM,              ayer: TICKET_PROM,             var: { mmaa: 36.1, ma: 2.5,  meta1: null, meta3: null } },
 };
 
 // «Responsable» del Power BI = zonal (Info Farmacias, 24/11). Nombres inventados.
@@ -106,11 +106,21 @@ function kpis(q) {
     promedio: { valor: Math.round(sum('venta') / sum('tickets')), ayer: Math.round(ult.venta / ult.tickets), var: vars('promedio') },
   };
 
-  return { desde: f.desde, hasta: f.hasta, metricas, diario };
+  // S/K (01/12): saca el kiosco SOLO de las unidades (~7 %, como Plex en nov-2026). Venta y tickets igual.
+  const sinKiosco = q.get('sinKiosco') === '1';
+  if (!sinKiosco) return { desde: f.desde, hasta: f.hasta, sinKiosco, metricas, diario };
+  const SK = 0.93;
+  const u = metricas.unidades;
+  return {
+    desde: f.desde, hasta: f.hasta, sinKiosco,
+    metricas: Object.assign({}, metricas, { unidades: Object.assign({}, u, { valor: Math.round(u.valor * SK), ayer: Math.round(u.ayer * SK) }) }),
+    diario: diario.map(x => Object.assign({}, x, { unidades: Math.round(x.unidades * SK) })),
+  };
 }
 
 /* ── /api/cumplimiento (Objetivos x Tienda) ───────────────────────── */
-// Líneas (unidad de negocio) y clases con nombres genéricos de farmacia. Las marcadas kiosco salen con S/K.
+// Líneas (unidad de negocio) y clases con nombres genéricos de farmacia. Kiosco = toda la unidad de
+// negocio Alimentos y Bebidas (como el DAX «Venta Unidades_S/K»): con S/K se sacan sus UNIDADES; su venta queda.
 // pu / pv: peso de la línea en unidades / en pesos. Alimentos y Bebidas sin meta en unidades (como en el BI).
 const LINEAS = [
   { n: 'FARMACIA', pu: 0.62, pv: 0.86, clases: [['ETICOS MED', 5], ['OTC MED', 2], ['RESTO FARMA', 2], ['NUTRICION', 0.4], ['SUPLEMENTOS', 0.6], ['OTX MED', 0.6]] },
@@ -118,7 +128,7 @@ const LINEAS = [
   { n: 'DERMOCOSMETICA', pu: 0.02, pv: 0.04, clases: [['FACIALES', 2], ['SOLARES', 1], ['CREMAS DE BELLEZA', 1.4]] },
   { n: 'ALIMENTOS Y BEBIDAS', pu: 0.09, pv: 0.01, sinMetaU: true, clases: [['GOLOSINAS', 3, true], ['GALLETAS Y SNACKS', 1.5, true], ['BEBIDAS', 1, true]] },
   { n: 'HOGAR', pu: 0.02, pv: 0.005, clases: [['HOGAR', 1]] },
-  { n: 'VARIOS', pu: 0.11, pv: 0.025, clases: [['ACCESORIOS NOMED', 2], ['PAÑUELITOS', 1, true], ['KIOSCO', 1.2, true]] },
+  { n: 'VARIOS', pu: 0.11, pv: 0.025, clases: [['ACCESORIOS NOMED', 2], ['PAÑUELITOS', 1], ['BOLSAS', 1.2]] },
 ];
 const r1 = v => Math.round(v * 10) / 10;
 // Suma de nodos hijos. La variación de un nodo compara solo lo que tiene meta (como el semáforo de banderas).
@@ -170,11 +180,11 @@ function cumplimiento(q) {
       }
     }
   }
-  const su = filas.reduce((s, f) => s + f.u, 0) || 1, sv = filas.reduce((s, f) => s + f.v, 0) || 1;
+  const su = filas.reduce((s, f) => s + (sk && f.kiosco ? 0 : f.u), 0) || 1, sv = filas.reduce((s, f) => s + f.v, 0) || 1;
   const fu = k.metricas.unidades.valor / su, fv = k.metricas.venta.valor / sv;
 
   const clase = f => {
-    const u = f.u * fu, v = f.v * fv;
+    const u = sk && f.kiosco ? 0 : f.u * fu, v = f.v * fv;   // S/K: solo las unidades
     const d = rnd(hash(f.t.id + f.nombre + 'meta' + q.get('desde') + q.get('hasta')));
     const vu = (d() - 0.45) * 0.24, vv = (d() - 0.45) * 0.24;      // Meta 1 entre −10 % y +13 % del real
     const escalon = m => [m, m * 1.018, m * 1.036];                  // Meta 2 y 3, cada una más exigente
@@ -184,7 +194,7 @@ function cumplimiento(q) {
   const zonales = ZONALES.map(z => {
     const ts = tiendas.filter(t => t.zonal === z).map(t => {
       const lineas = LINEAS.map(L => {
-        const cs = filas.filter(f => f.t === t && f.L === L && !(sk && f.kiosco)).map(clase);
+        const cs = filas.filter(f => f.t === t && f.L === L).map(clase);
         return cs.length ? Object.assign(agregar(cs), { nombre: L.n, hijos: cs }) : null;
       }).filter(Boolean);
       return Object.assign(agregar(lineas), { id: t.id, nombre: t.nombre, cluster: t.cluster, hijos: lineas });

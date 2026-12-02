@@ -2,15 +2,21 @@ require('dotenv').config();
 const path = require('path');
 const express = require('express');
 const { getPool } = require('./db');
+const ventas = require('./ventas');
+const memoria = require('./memoria');
+const dashboard = require('./dashboard');
+const recetas = require('./recetas');
+const { mensual } = require('./mensual');
 
-// Tablero General FarmaPlus — ESQUELETO (30/11/2026).
+// Tablero General FarmaPlus (esqueleto 30/11/2026; Dashboard conectado 01/12/2026).
 // Misma base que el Tablero Gerencial: el front (public/) y la API en el mismo contenedor y
-// el mismo origen. Por ahora solo esta conectado al DW lo que no depende de las consultas:
+// el mismo origen.
 //   - /api/health   la API esta viva (no toca la base)
-//   - /api/estado   indicador del encabezado: prueba la conexion al DW cada PING_MIN minutos
-// Las pantallas (/api/filtros, /api/kpis, ...) se van conectando al DW de a una. Mientras
-// tanto, con MOCK=1 en el .env responden con los datos inventados de dev/datos-mock.js (el
-// pie del tablero dice "DATOS INVENTADOS"); sin MOCK responden 503 con un aviso.
+//   - /api/estado   indicador del encabezado (no toca la base)
+//   - /api/filtros, /api/kpis   Dashboard, desde la memoria de totales por dia (memoria.js)
+// El resto de las pantallas se van conectando al DW de a una. Mientras tanto, con MOCK=1 en el
+// .env responden con los datos inventados de dev/datos-mock.js (el pie del tablero lo avisa);
+// sin MOCK responden 503 con un aviso.
 
 const app = express();
 // En el mismo servidor: 3000-3001 Productividad, 3005-3006 Gerencial, 3007-3008 este tablero
@@ -19,7 +25,9 @@ const PORT = Number(process.env.PORT) || 3007;
 // ENTORNO=pre en el .env de api-pre: el tablero muestra el cartel PREPRODUCCION.
 const ENTORNO = process.env.ENTORNO || 'prod';
 const MOCK = process.env.MOCK === '1';
-const PING_MIN = Number(process.env.PING_MIN) || 10;
+// Cada cuantos minutos se prueba el DW y se actualiza la memoria. api-pre usa 60 para no
+// duplicar la carga sobre el DW (las dos copias consultan el mismo).
+const PRECALENTAR_MIN = Number(process.env.PRECALENTAR_MIN) || 20;
 
 // Datos inventados (solo si MOCK=1). Se cargan aparte para que la API arranque igual sin ellos.
 let mock = null;
@@ -32,22 +40,58 @@ if (MOCK) {
 const salud = { ok: null, fallo: null, error: null, probando: false };
 const iso = t => (t ? new Date(t).toISOString() : null);
 
-// Prueba liviana: SELECT 1 (no lee ninguna tabla). Si el DW esta recargando (1, 7, 13 y 19 h)
-// puede fallar: se reintenta en la siguiente vuelta.
-async function probarDW() {
+// Cada PRECALENTAR_MIN minutos: ultimo dia cerrado del DW y la memoria al dia. Si el DW esta
+// recargando (1, 7, 13 y 19 h) puede fallar: se sigue con lo que habia y se reintenta.
+async function precalentar() {
   salud.probando = true;
   try {
     const pool = await getPool();
     await pool.request().query('SELECT 1 AS ok');
     if (!salud.ok || (salud.fallo && salud.fallo > salud.ok)) console.log('DW conectado');
     salud.ok = Date.now();
+    const { cerrado } = await ventas.fechas(true);
+    await memoria.mantener(cerrado);
+    if (memoria.resumen().error) throw new Error(memoria.resumen().error);
+    // Recetas despues de la venta, para no cargar al DW con las dos a la vez.
+    const recetasAntes = recetas.resumen().lista;
+    await recetas.mantener(cerrado);
+    if (!recetasAntes && recetas.resumen().lista) controlarRecetas();
   } catch (e) {
     salud.fallo = Date.now();
     salud.error = e.message;
-    console.error('DW sin conexion:', e.message);
+    console.error('DW:', e.message);
   } finally {
     salud.probando = false;
   }
+}
+
+// Control (02/12): TH_Recetas.Sucursal tiene que ser el mismo codigo que ID_Farmacia de la venta.
+// Avisa en el log que farmacias con recetas no aparecen en la venta de Plex.
+function controlarRecetas() {
+  const m = memoria.resumen();
+  const venta = new Set(memoria.valores(U.sumarDias(m.hasta, -89), m.hasta).sucursal);
+  const conRecetas = recetas.sucursalesConRecetas();
+  const faltan = conRecetas.filter(s => !venta.has(s));
+  console.log(`Recetas: ${conRecetas.length} farmacias; ${faltan.length ? 'sin venta en los ultimos 90 dias: ' + faltan.join(', ') : 'todas tienen venta (mismo codigo)'}`);
+}
+const { util: U } = ventas;
+
+// Ruta que responde con fn(req.query). Errores: 503 si el DW no responde o los datos se
+// estan cargando; 500 si no.
+function ruta(fn) {
+  return async (req, res) => {
+    try {
+      res.json(await fn(req.query));
+    } catch (e) {
+      console.error(`Error en ${req.path}:`, e.message);
+      const tarda = /timeout|time out|timed out|failed to connect|ETIMEOUT|ESOCKET/i.test(e.message);
+      res.status(e.status || (tarda ? 503 : 500)).json({
+        error: e.paraUsuario ? e.message
+          : tarda ? 'El Data Warehouse se está actualizando o no responde (se carga a la 1, 7, 13 y 19 h). Probá de nuevo en unos minutos.'
+          : 'No se pudo consultar el Data Warehouse'
+      });
+    }
+  };
 }
 
 // El tablero (HTML + logo) se sirve desde api/public. index.js esta en src/, por eso el '..'.
@@ -58,18 +102,27 @@ app.get('/api/health', (req, res) => {
 });
 
 app.get('/api/estado', (req, res) => {
-  const estado = salud.fallo && (!salud.ok || salud.fallo > salud.ok) ? 'sin_conexion'
+  const mem = memoria.resumen();
+  const estado = salud.probando || mem.cargando ? 'actualizando'
+    : salud.fallo && (!salud.ok || salud.fallo > salud.ok) ? 'sin_conexion'
     : salud.ok ? 'conectado' : 'actualizando';
   res.json({
     estado,
     entorno: ENTORNO,
-    datosDe: null,
+    datosDe: mem.actualizada,
     ultimoOk: iso(salud.ok),
     ultimoFallo: iso(salud.fallo),
-    // El front usa mock:true para avisar en el pie que los numeros son inventados.
-    mock: !!mock
+    memoria: mem,
+    recetas: recetas.resumen(),
+    // mock: 'parcial' = el Dashboard sale del DW y el resto de las pantallas de datos
+    // inventados; el pie del tablero lo avisa.
+    mock: mock ? 'parcial' : false
   });
 });
+
+app.get('/api/filtros', ruta(dashboard.filtros));
+app.get('/api/kpis', ruta(dashboard.kpis));
+app.get('/api/mensual', ruta(mensual));
 
 // Pantallas todavia sin consultas reales. A medida que se conecten al DW, cada ruta se
 // declara arriba de esta y deja de pasar por aca.
@@ -81,8 +134,10 @@ app.use('/api', (req, res) => {
   res.status(503).json({ error: 'Esta pantalla todavía no está conectada al Data Warehouse.' });
 });
 
+memoria.cargarDeDisco();
+recetas.cargarDeDisco();
 app.listen(PORT, '0.0.0.0', () => {
-  console.log(`API del Tablero General escuchando en el puerto ${PORT} (${ENTORNO}${mock ? ', pantallas con datos inventados' : ''})`);
-  probarDW();
-  setInterval(probarDW, PING_MIN * 60 * 1000);
+  console.log(`API del Tablero General escuchando en el puerto ${PORT} (${ENTORNO}, cada ${PRECALENTAR_MIN} min${mock ? ', pantallas sin conectar con datos inventados' : ''})`);
+  precalentar();
+  setInterval(precalentar, PRECALENTAR_MIN * 60 * 1000);
 });
