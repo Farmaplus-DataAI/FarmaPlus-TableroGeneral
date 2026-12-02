@@ -59,6 +59,7 @@ Fuera del General: costos y margen, reglas comerciales, «Históricas», «Venta
 | Mes a mes | `/api/mensual` | Meses del año + YTD: venta, unidades S/K, tickets, recetas contra el año anterior | Memoria de venta + memoria de recetas | ✅ Conectado (02/12), a validar en pre |
 | Cumplimiento | `/api/cumplimiento` | Árbol zonal › tienda › UN › clase contra Meta 1/2/3, S/K | Venta gold + Dim_Farmacia + MDP + objetivos | Al final (objetivos) |
 | Ranking de tiendas | `/api/benchmark` | Por tienda: unidades, venta, ticket prom., $/u, u/ticket, cluster, var. semana/MA/MMAA/Meta 1; por clase | Venta gold + Dim_Farmacia + MDP | Listo para armar (Meta 1 = `null` hasta objetivos) |
+| Info farmacias (Benchmark) | `/api/farmacias` | Una fila por farmacia: código, nombre, zonal, cluster, tipo, origen, piloto + unidades y venta del rango contra el año anterior | `comercial.VW_Dim_Farmacia` + memoria de venta | Prototipo (02/12). Listo para armar: todo está en el DW |
 | Buscador de productos | `/api/productos?q=`, `/api/producto?id=` | Búsqueda por descripción; ventas del producto por tienda | MDP + venta gold | Listo para armar · ver §5 (rendimiento) |
 | Productos | `/api/variaciones` | Top 20 caídas y crecimiento por producto contra el año anterior; variación por farmacia | Venta gold + MDP | Listo para armar · ver §5 |
 | Laboratorio | `/api/laboratorios` | Ranking de laboratorios, variaciones y serie de 12 meses | Venta gold + MDP | Listo para armar · ver §5 |

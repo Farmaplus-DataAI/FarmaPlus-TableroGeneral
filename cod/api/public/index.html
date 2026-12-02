@@ -450,6 +450,8 @@ span.ct-th{cursor:default}
 .bus-g{display:grid;grid-template-columns:minmax(280px,.9fr) minmax(0,2.1fr);gap:16px;align-items:start}
 .bus-lista{padding:16px;position:sticky;top:130px}
 .bus-cuenta{display:flex;justify-content:space-between;padding:2px 4px 8px}
+.bus-por{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;padding:0 4px}
+.bus-por .lbl{white-space:nowrap}
 .prod-lista{display:flex;flex-direction:column;gap:2px;max-height:520px;overflow-y:auto;overscroll-behavior:contain}
 .prod-item{display:grid;grid-template-columns:1fr auto;gap:2px 10px;text-align:left;padding:10px;border:0;border-radius:12px;background:transparent;cursor:pointer;font:inherit;color:inherit;transition:background .15s,transform .12s var(--ease-out)}
 .prod-item:hover{background:var(--hover)}
@@ -766,10 +768,10 @@ const SECTIONS = [
   // para volver a mostrarla, agregar ['mes-a-mes', 'Mes a mes', 'Resumen KPI'] a estos subs.
   { id: 'dashboard', label: 'Dashboard', subs: [['dashboard', 'Dashboard', '0. Dashboard']] },
   { id: 'cumplimiento', label: 'Cumplimiento', subs: [['cumplimiento', 'Por zonal y tienda', 'Objetivos x Tienda']] },
-  { id: 'benchmark', label: 'Benchmark', subs: [['ranking', 'Ranking de tiendas', 'Bench Tiendas · Benchmark Tienda/Catman'], ['buscador', 'Buscador de productos', 'Bench Tienda/Producto']] },
+  { id: 'benchmark', label: 'Benchmark', subs: [['ranking', 'Ranking de tiendas', 'Bench Tiendas · Benchmark Tienda/Catman'], ['buscador', 'Buscador de productos', 'Bench Tienda/Producto'], ['farmacias', 'Info farmacias', 'Info Farmacias']] },
   { id: 'producto', label: 'Producto y laboratorio', subs: [['productos', 'Productos', 'Producto'], ['laboratorio', 'Laboratorio', 'Laboratorio'], ['categorias', 'Categorías', 'MDM · Categorias']] },
 ];
-const HECHAS = new Set(['dashboard', 'mes-a-mes', 'cumplimiento', 'ranking', 'buscador', 'productos', 'laboratorio', 'categorias']);   // prototipos armados
+const HECHAS = new Set(['dashboard', 'mes-a-mes', 'cumplimiento', 'ranking', 'buscador', 'productos', 'laboratorio', 'categorias', 'farmacias']);   // prototipos armados
 
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const MESES_C = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
@@ -780,13 +782,15 @@ const INFO = {
   lectura: '<b>Resumen del período elegido</b>, una tarjeta por métrica.<ul><li><b>MMAA</b>: contra el mismo período del año anterior.</li><li><b>MA</b>: contra el mismo período del mes anterior.</li><li><b>Meta 1 / Meta 3</b>: contra los objetivos (unidades y venta).</li><li><b>Ayer</b>: el último día del rango elegido.</li><li><b>Venta $</b> va en millones de pesos.</li></ul>',
   matriz: '<b>Cada métrica comparada contra distintas referencias.</b><ul><li><b>Var% MMAA</b>: contra el mismo período del año anterior.</li><li><b>Var% MA</b>: contra el mes anterior.</li><li><b>Var% Meta1 / Meta3</b>: contra los objetivos.</li><li><b>Históricas</b>: definición a confirmar.</li></ul>Las microbarras muestran la variación en escala ±50 %. El punto naranja marca definiciones pendientes de validar con el área.',
   cumpTotal: '<b>Cómo viene la compañía contra sus metas</b> en el rango elegido.<ul><li><b>Meta 1, 2 y 3</b>: objetivos escalonados, cada uno más exigente que el anterior. Los tres son oficiales.</li><li>Se muestran <b>pesos y unidades</b> porque pueden ir en sentidos distintos.</li><li>Tocá un zonal para filtrar todo el tablero por sus tiendas; tocalo de nuevo para sacar el filtro.</li></ul>',
-  cumpTabla: '<b>Variación contra cada meta</b>, de zonal a tienda, línea y clase. Tocá una fila para abrirla y un encabezado para ordenar.<ul><li><b>Verde</b>: llegó a la meta. <b>Ámbar</b>: hasta 2 % abajo. <b>Rojo</b>: más de 2 % abajo (mismo criterio que el Gerencial).</li><li><b>«—»</b>: esa fila no tiene meta (por ejemplo, Alimentos y Bebidas no tiene meta en unidades).</li><li>La variación de una fila compara solo lo que tiene meta.</li></ul>',
+  cumpTabla: '<b>Variación contra cada meta</b>, de zonal a tienda, unidad de negocio y clase. Tocá una fila para abrirla y un encabezado para ordenar.<ul><li><b>Verde</b>: llegó a la meta. <b>Ámbar</b>: hasta 2 % abajo. <b>Rojo</b>: más de 2 % abajo (mismo criterio que el Gerencial).</li><li><b>«—»</b>: esa fila no tiene meta (por ejemplo, Alimentos y Bebidas no tiene meta en unidades).</li><li>La variación de una fila compara solo lo que tiene meta.</li></ul>',
   mesAMes: '<b>Cómo viene cada mes del año contra el mismo mes del año anterior</b> (página Resumen KPI).<ul><li><b>YTD</b>: de enero hasta la fecha, contra el mismo tramo del año anterior.</li><li><b>Unidades sin kiosco</b>: como en el Power BI, Plex sin Alimentos y Bebidas; Líder y Bauza con kiosco.</li><li><b>Recetas</b>: recetas dispensadas (sin notas de crédito). El DW las tiene solo de Plex y desde 2025; el canal no aplica.</li><li>En el Power BI el gráfico de Tickets está vacío: acá se muestra.</li></ul>Los filtros de origen, sucursal, canal y responsable aplican; el año sale del filtro Fecha.',
   ranking: '<b>Cómo vende cada tienda</b> (Bench Tiendas).<ul><li>Variación contra la <b>semana anterior</b>, el <b>mes anterior</b>, el <b>año anterior</b> y la <b>Meta 1</b>.</li><li><b>Ticket promedio</b>, <b>pesos por unidad</b> y <b>unidades por ticket</b>: cómo es la venta, no solo cuánto.</li><li>Elegí <b>Unidades o Pesos</b> y filtrá por <b>cluster</b> para comparar tiendas parecidas.</li></ul>',
   catman: '<b>Cómo se mueve cada clase</b> (Benchmark Tienda/Catman): unidades y pesos contra la semana y el mes anterior, para las tiendas filtradas.',
   buscador: '<b>Cuánto vendió cada tienda de un producto</b> (Bench Tienda/Producto). En el Power BI es una matriz producto × tienda muy pesada; acá se elige el producto y se ven sus tiendas. <b>A validar con los zonales.</b>',
   productos: '<b>Qué productos suben y cuáles caen</b> contra el año anterior (página Producto), en unidades. Diferencia = unidades del rango menos las del mismo tramo del año anterior.',
   porFarmacia: '<b>Variación de unidades contra el año anterior</b> por farmacia, de la que más cae a la que más crece.',
+  farmacias: '<b>Maestro de farmacias</b> (página Info Farmacias del Power BI): código, zonal, cluster, tipo (histórica o nueva), origen y si es piloto, con la venta del rango elegido.<ul><li><b>«—» en Cluster</b>: el maestro no le asigna cluster (por ejemplo, las administrativas).</li><li>Los filtros de origen, sucursal, canal y responsable aplican.</li></ul>',
+  labTops: '<b>Qué laboratorios caen y cuáles crecen</b> contra el año anterior, en unidades: los 20 con mayor diferencia para cada lado. Los productos sin laboratorio en el maestro van juntos como «SIN LABORATORIO».',
   laboratorio: '<b>Ventas por laboratorio</b>: unidades y pesos del rango, contra el mes y el año anterior, y la evolución de los últimos 12 meses.',
   categorias: '<b>Ventas por unidad de negocio y clase, mes a mes</b> (MDM y Categorias). Elegí pesos o unidades. Total: los 12 meses; Año ant.: variación contra el mismo período del año anterior.',
   sk: '<b>Sin kiosco (S/K)</b>: saca de las <b>unidades</b> la unidad de negocio Alimentos y Bebidas. No cambia la venta ni los tickets. Como en el Power BI, se aplica a Plex; Líder y Bauza muestran sus unidades con kiosco.',
@@ -840,7 +844,7 @@ const st = {
   sk: true, abiertos: new Set(), orden: { col: 'venta', dir: -1 },
   // Resto de las pantallas: datos por pantalla, orden de cada tabla y controles propios
   v: {}, ordenes: {}, medida: { ranking: 'unidades', categorias: 'venta' }, cluster: '',
-  busq: '', prodSel: null, prodLista: null, prodListaFirma: null,
+  busq: '', busqPor: 'producto', prodSel: null, prodLista: null, prodListaFirma: null,
 };
 if (!CAPTURA) {
   try { const nav = JSON.parse(localStorage.getItem('fp-tg-nav') || '{}'); if (nav.section) st.section = nav.section; if (nav.subs) st.subs = nav.subs; } catch (e) {}
@@ -1597,10 +1601,10 @@ function renderCumplimiento() {
     return `<button type="button" class="ct-th${cls}${on ? ' on' : ''}" data-orden="${col}" aria-sort="${on ? (st.orden.dir < 0 ? 'descending' : 'ascending') : 'none'}">${txt}${on ? (st.orden.dir < 0 ? ' ↓' : ' ↑') : ''}</button>`;
   };
   const arbolBtns = `<div class="cump-acc"><button type="button" class="link" data-arbol="zonales">Solo zonales</button><button type="button" class="link" data-arbol="todo">Abrir todo</button></div>`;
-  const sec2 = `<section class="sec">${cabSec('cc2', '02 · POR ZONAL, TIENDA, LÍNEA Y CLASE', INFO.cumpTabla, arbolBtns)}
-    <div class="card ct" data-rv="ctabla"><div class="ct-in" role="table" aria-label="Cumplimiento por zonal, tienda, línea y clase">
+  const sec2 = `<section class="sec">${cabSec('cc2', '02 · POR ZONAL, TIENDA, UNIDAD DE NEGOCIO Y CLASE', INFO.cumpTabla, arbolBtns)}
+    <div class="card ct" data-rv="ctabla"><div class="ct-in" role="table" aria-label="Cumplimiento por zonal, tienda, unidad de negocio y clase">
       <div class="ct-g ct-grupos" role="row"><span></span><span class="ct-grupo" style="grid-column:2/6">Unidades${d.sinKiosco ? ' · S/K' : ''}</span><span class="ct-grupo" style="grid-column:6/10">Pesos · venta neta</span></div>
-      <div class="ct-g ct-cab" role="row">${th('nombre', 'Zonal › tienda › línea › clase', ' izq')}${th('unidades', 'Real')}${th('vu1', 'Meta 1')}<span class="ct-th">Meta 2</span><span class="ct-th">Meta 3</span>${th('venta', 'Real')}${th('vv1', 'Meta 1')}<span class="ct-th">Meta 2</span><span class="ct-th">Meta 3</span></div>
+      <div class="ct-g ct-cab" role="row">${th('nombre', 'Zonal › tienda › unidad de negocio › clase', ' izq')}${th('unidades', 'Real')}${th('vu1', 'Meta 1')}<span class="ct-th">Meta 2</span><span class="ct-th">Meta 3</span>${th('venta', 'Real')}${th('vv1', 'Meta 1')}<span class="ct-th">Meta 2</span><span class="ct-th">Meta 3</span></div>
       ${filas.join('')}
       <div class="ct-g ct-fila ct-total" role="row"><span class="ct-nom hoja"><span class="ct-txt">Total</span></span>
         <span class="ct-n">${fmtInt(T.unidades)}</span>${T.var.unidades.map(x => pill(x)).join('')}
@@ -1624,6 +1628,7 @@ function renderCumplimiento() {
 const VISTAS = {
   'mes-a-mes': { ruta: '/api/mensual', render: renderMesAMes },
   ranking:     { ruta: '/api/benchmark', extra: () => ({ cluster: st.cluster }), render: renderRanking },
+  farmacias:   { ruta: '/api/farmacias', render: renderFarmacias },
   buscador:    { ruta: '/api/producto', extra: () => ({ id: st.prodSel }), sin: () => !st.prodSel, render: renderBuscador },
   productos:   { ruta: '/api/variaciones', render: renderProductos },
   laboratorio: { ruta: '/api/laboratorios', render: renderLaboratorio },
@@ -1806,7 +1811,7 @@ function renderRanking(d) {
   ];
   const tiendas = x.tiendas.map(t => Object.assign({ _clave: t.id }, t));
   const colsCl = [
-    { k: 'nombre', t: 'Clase', tipo: 'nombre', w: 'minmax(190px,1.8fr)' }, { k: 'linea', t: 'Línea', tipo: 'txt', w: 'minmax(0,1.3fr)' },
+    { k: 'nombre', t: 'Clase', tipo: 'nombre', w: 'minmax(190px,1.8fr)' }, { k: 'linea', t: 'Unidad de negocio', tipo: 'txt', w: 'minmax(0,1.3fr)' },
     { k: 'unidades', t: 'Real', tipo: 'int', g: 'Unidades' }, { k: 'var.unidades.week', t: 'Semana', tipo: 'var', g: 'Unidades' }, { k: 'var.unidades.ma', t: 'Mes ant.', tipo: 'var', g: 'Unidades' },
     { k: 'venta', t: 'Real', tipo: 'mill', g: 'Pesos' }, { k: 'var.venta.week', t: 'Semana', tipo: 'var', g: 'Pesos' }, { k: 'var.venta.ma', t: 'Mes ant.', tipo: 'var', g: 'Pesos' },
   ];
@@ -1820,10 +1825,34 @@ function renderRanking(d) {
   </section>`);
 }
 
+/* ── Info farmacias (02/12): maestro de farmacias con la venta del rango ── */
+function renderFarmacias(d) {
+  if (previo(d)) return;
+  const x = d.data;
+  const cols = [
+    { k: 'nombre', t: 'Farmacia', tipo: 'nombre', w: 'minmax(190px,1.8fr)' },
+    { k: 'zonal', t: 'Zonal', tipo: 'txt', w: 'minmax(0,1.3fr)' },
+    { k: 'cluster', t: 'Cluster', tipo: 'tag', w: 'minmax(0,.6fr)' },
+    { k: 'tipo', t: 'Tipo', tipo: 'txt', w: 'minmax(0,.8fr)' },
+    { k: 'origen', t: 'Origen', tipo: 'txt', w: 'minmax(0,.7fr)' },
+    { k: 'piloto', t: 'Piloto', tipo: 'txt', w: 'minmax(0,.8fr)' },
+    { k: 'unidades', t: 'Real', tipo: 'intbarra', g: 'Unidades', w: 'minmax(0,1.2fr)' }, { k: 'var.unidades', t: 'Año ant.', tipo: 'var', g: 'Unidades' },
+    { k: 'venta', t: 'Real', tipo: 'mill', g: 'Pesos' }, { k: 'var.venta', t: 'Año ant.', tipo: 'var', g: 'Pesos' },
+  ];
+  const filas = x.farmacias.map(f => Object.assign({ _clave: f.id, _sub: 'Código ' + f.id }, f, { cluster: f.cluster || '—' }));   // «—» = sin cluster
+  const cuenta = (k, v) => x.farmacias.filter(f => f[k] === v).length;
+  pagina(d, `<section class="sec">${cabSec('fa1', '01 · INFO FARMACIAS', INFO.farmacias)}
+    ${tabla('farmacias', cols, filas, { orden: { col: 'venta', dir: -1 }, plano: true, titulo: 'Info farmacias' })}
+    <div class="nota">${x.farmacias.length} farmacias · ${cuenta('tipo', 'Histórica')} históricas, ${cuenta('tipo', 'Nueva')} nuevas · ${x.farmacias.filter(f => !f.cluster).length} sin cluster. Unidades y pesos del rango elegido, contra los mismos días del año anterior. Tocá un encabezado para ordenar.</div>
+  </section>`);
+}
+
 /* ── Buscador de productos (Bench Tienda/Producto) ───── */
 let busqT = null, busqSeq = 0;
+// Buscar por producto (nombre, laboratorio o clase) o solo por laboratorio (02/12, pedido de Ignacio).
+const firmaBusq = () => qsFiltros({ q: st.busq, por: st.busqPor === 'laboratorio' ? 'laboratorio' : '' }).toString();
 async function buscarProd() {
-  const firma = qsFiltros({ q: st.busq }).toString(), seq = ++busqSeq;
+  const firma = firmaBusq(), seq = ++busqSeq;
   st.prodListaFirma = firma;
   try {
     const r = await api('/api/productos?' + firma);
@@ -1844,10 +1873,11 @@ function pintarListaProd() {
     : l.error ? `<div class="pop-nota">No se pudo buscar: ${esc(l.error)}</div>`
     : !l.productos.length ? '<div class="pop-nota">Sin resultados.</div>'
     : l.productos.map(p => `<button type="button" class="prod-item${p.id === st.prodSel ? ' on' : ''}" data-prod="${esc(p.id)}">
-        <span class="pi-d">${esc(p.descripcion)}</span><span class="pi-s">${esc(p.laboratorio)} · ${esc(p.clase)}</span><span class="pi-u">${fmtInt(p.unidades)} un.</span></button>`).join('');
+        <span class="pi-d">${esc(p.descripcion)}</span><span class="pi-s">${st.busqPor === 'laboratorio' ? `<b>${esc(p.laboratorio)}</b>` : esc(p.laboratorio)} · ${esc(p.clase)}</span><span class="pi-u">${fmtInt(p.unidades)} un.</span></button>`).join('');
 }
 function renderBuscador(d) {
-  if (st.opciones && st.prodListaFirma !== qsFiltros({ q: st.busq }).toString()) buscarProd();
+  if (st.opciones && st.prodListaFirma !== firmaBusq()) buscarProd();
+  const porLab = st.busqPor === 'laboratorio';
   let detalle;
   if (!st.prodSel) detalle = `<div class="card bus-vacio" data-rv="bus-d"><b>Elegí un producto</b><p>Buscalo por nombre, laboratorio o clase y tocalo para ver cuánto vendió cada tienda.</p></div>`;
   else if (!d.data) detalle = `<div class="card bus-vacio" data-rv="bus-d">${d.error ? `<b>No se pudo cargar</b><p>${esc(d.error)}</p><button type="button" class="btn" data-retry>Reintentar</button>` : '<div class="sk" style="height:300px;width:100%"></div>'}</div>`;
@@ -1865,7 +1895,8 @@ function renderBuscador(d) {
     </div>`;
   }
   const lista = `<div class="card bus-lista" data-rv="bus-l">
-      <input class="pop-busca" data-buscar-prod type="search" value="${esc(st.busq)}" placeholder="Buscar producto, laboratorio o clase…" autocomplete="off" aria-label="Buscar producto">
+      <div class="bus-por"><span class="lbl">Buscar por</span>${segmento('data-buscar-por', [['producto', 'Producto'], ['laboratorio', 'Laboratorio']], porLab ? 'laboratorio' : 'producto')}</div>
+      <input class="pop-busca" data-buscar-prod type="search" value="${esc(st.busq)}" placeholder="${porLab ? 'Nombre del laboratorio…' : 'Buscar producto, laboratorio o clase…'}" autocomplete="off" aria-label="${porLab ? 'Buscar por laboratorio' : 'Buscar producto'}">
       <div class="bus-cuenta"><span class="lbl">Más vendidos en el rango</span><span id="prod-cuenta" class="lbl"></span></div>
       <div id="prod-lista" class="prod-lista"></div></div>`;
   pagina(d, `<section class="sec">${cabSec('bus1', '01 · BUSCADOR DE PRODUCTOS POR TIENDA', INFO.buscador)}<div class="bus-g">${lista}${detalle}</div></section>`);
@@ -1906,7 +1937,20 @@ function renderLaboratorio(d) {
     { k: 'unidades', t: 'Real', tipo: 'intbarra', g: 'Unidades', w: 'minmax(0,1.3fr)' }, { k: 'var.ma', t: 'Mes ant.', tipo: 'var', g: 'Unidades' }, { k: 'var.mmaa', t: 'Año ant.', tipo: 'var', g: 'Unidades' },
     { k: 'venta', t: 'Real', tipo: 'mill', g: 'Pesos' }, { k: 'var.ventaMmaa', t: 'Año ant.', tipo: 'var', g: 'Pesos' },
   ];
-  pagina(d, `<section class="sec">${cabSec('lb1', '01 · VENTAS POR LABORATORIO', INFO.laboratorio)}
+  // Tops de caídas y de crecimiento por laboratorio (02/12), como en Productos.
+  const colsTop = () => [
+    { k: 'nombre', t: 'Laboratorio', tipo: 'nombre', w: 'minmax(200px,2.4fr)' }, { k: 'unidades', t: 'Unidades', tipo: 'int' },
+    { k: 'dif', t: 'Diferencia', tipo: 'dif' }, { k: 'var', t: 'Var. %', tipo: 'var' },
+  ];
+  const filasTop = l => (l || []).map(f => Object.assign({ _clave: f.nombre, _vacio: 'SIN LABORATORIO' }, f));
+  pagina(d, `<section class="sec">${cabSec('lb0', '01 · VARIACIONES INTERANUALES POR LABORATORIO', INFO.labTops)}
+    <div class="tablas-2">
+      <div><div class="sub-tit neg">Top 20 de caídas</div>${tabla('lb-caidas', colsTop(), filasTop(x.caidas), { orden: { col: 'dif', dir: 1 }, plano: true, rv: 'lb-c', titulo: 'Top 20 de caídas por laboratorio', min: 520 })}</div>
+      <div><div class="sub-tit pos">Top 20 de crecimiento</div>${tabla('lb-crec', colsTop(), filasTop(x.crecimiento), { orden: { col: 'dif', dir: -1 }, plano: true, rv: 'lb-g', i: 1, titulo: 'Top 20 de crecimiento por laboratorio', min: 520 })}</div>
+    </div>
+    <div class="nota">Unidades del rango contra los mismos días del año anterior.</div>
+  </section>
+  <section class="sec">${cabSec('lb1', '02 · VENTAS POR LABORATORIO', INFO.laboratorio)}
     ${tabla('lb', cols, x.laboratorios.map(l => Object.assign({ _clave: l.nombre }, l)), { orden: { col: 'unidades', dir: -1 }, plano: true, titulo: 'Ventas por laboratorio' })}
     <div class="nota">La línea muestra las unidades de los últimos 12 meses (el último, hasta la fecha). Las columnas son del rango elegido en Fecha.</div>
   </section>`);
@@ -2009,6 +2053,7 @@ document.addEventListener('click', e => {
   if (ds.tord) { const [t, col] = ds.tord.split('|'), o = st.ordenes[t]; st.ordenes[t] = { col, dir: o && o.col === col ? -o.dir : -1 }; renderVista(); return; }
   if (ds.medida) { const [vista, m] = ds.medida.split('|'); st.medida[vista] = m; renderVista(); return; }
   if (ds.cluster != null) { st.cluster = ds.cluster; renderVista(); return; }
+  if (ds.buscarPor) { if (st.busqPor !== ds.buscarPor) { st.busqPor = ds.buscarPor; st.prodLista = null; } renderVista(); return; }
   if (ds.prod) { st.prodSel = ds.prod; renderVista(); return; }
   if (ds.orden) { const c = ds.orden; st.orden = { col: c, dir: st.orden.col === c ? -st.orden.dir : -1 }; renderCumplimiento(); return; }
   if (ds.arbol) { abrirArbol(ds.arbol); renderCumplimiento(); return; }

@@ -42,7 +42,13 @@ const iso = t => (t ? new Date(t).toISOString() : null);
 
 // Cada PRECALENTAR_MIN minutos: ultimo dia cerrado del DW y la memoria al dia. Si el DW esta
 // recargando (1, 7, 13 y 19 h) puede fallar: se sigue con lo que habia y se reintenta.
+// 02/12: si la falla es pasajera (el DW corta la consulta por un bloqueo con la carga, o no contesta)
+// se reintenta a los REINTENTO_MIN minutos, hasta REINTENTOS veces, sin esperar a la vuelta siguiente.
+const REINTENTO_MIN = 2, REINTENTOS = 3;
+const PASAJERA = /deadlock|timeout|time out|timed out|failed to connect|ETIMEOUT|ESOCKET|ECONNRESET/i;
+let reintentos = 0;
 async function precalentar() {
+  if (salud.probando) return; // ya hay una vuelta en curso
   salud.probando = true;
   try {
     const pool = await getPool();
@@ -50,16 +56,26 @@ async function precalentar() {
     if (!salud.ok || (salud.fallo && salud.fallo > salud.ok)) console.log('DW conectado');
     salud.ok = Date.now();
     const { cerrado } = await ventas.fechas(true);
+    // Farmacias y zonales al dia en la copia en disco aunque nadie haya abierto el tablero (02/12):
+    // si no, el proximo reinicio en plena recarga del DW mostraria codigos en vez de nombres.
+    await Promise.all([ventas.sucursales(), ventas.zonales()]);
     await memoria.mantener(cerrado);
     if (memoria.resumen().error) throw new Error(memoria.resumen().error);
     // Recetas despues de la venta, para no cargar al DW con las dos a la vez.
     const recetasAntes = recetas.resumen().lista;
     await recetas.mantener(cerrado);
     if (!recetasAntes && recetas.resumen().lista) controlarRecetas();
+    if (recetas.resumen().error) throw new Error(recetas.resumen().error);
+    reintentos = 0;
   } catch (e) {
     salud.fallo = Date.now();
     salud.error = e.message;
     console.error('DW:', e.message);
+    if (PASAJERA.test(e.message) && reintentos < REINTENTOS) {
+      reintentos++;
+      console.log(`Se reintenta en ${REINTENTO_MIN} min (${reintentos} de ${REINTENTOS})`);
+      setTimeout(precalentar, REINTENTO_MIN * 60 * 1000);
+    }
   } finally {
     salud.probando = false;
   }
@@ -134,6 +150,7 @@ app.use('/api', (req, res) => {
   res.status(503).json({ error: 'Esta pantalla todavía no está conectada al Data Warehouse.' });
 });
 
+ventas.cargarDeDisco();
 memoria.cargarDeDisco();
 recetas.cargarDeDisco();
 app.listen(PORT, '0.0.0.0', () => {

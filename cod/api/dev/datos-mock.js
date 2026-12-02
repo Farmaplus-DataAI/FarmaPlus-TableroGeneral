@@ -32,7 +32,8 @@ const METRICAS_BASE = {
 };
 
 // «Responsable» del Power BI = zonal (Info Farmacias, 24/11). Nombres inventados.
-const ZONALES = ['Zonal Centro (mock)', 'Zonal Norte (mock)', 'Zonal Oeste (mock)', 'Zonal Sur (mock)'];
+// Zonales con nombre y apellido, como vienen del DW (Responsable). Nombres INVENTADOS.
+const ZONALES = ['Laura Benítez (mock)', 'Martín Ferreyra (mock)', 'Sofía Quiroga (mock)', 'Diego Paredes (mock)'];
 const FILTROS = {
   actualizado: DATOS_AL, ultimoDato: DATOS_AL,
   origen: ['Online (mock)', 'Plex'],
@@ -281,7 +282,9 @@ function unidadesProducto(p, U, sem) { return Math.round(U * 0.35 * p.peso / PES
 
 function buscarProductos(q) {
   const k = kpis(q), U = k.metricas.unidades.valor, t = sinAcentos(q.get('q')).trim();
-  const lista = PRODUCTOS.filter(p => !t || sinAcentos(p.descripcion + ' ' + p.laboratorio + ' ' + p.clase).includes(t))
+  // por=laboratorio (02/12): busca solo en el nombre del laboratorio
+  const texto = p => q.get('por') === 'laboratorio' ? p.laboratorio : p.descripcion + ' ' + p.laboratorio + ' ' + p.clase;
+  const lista = PRODUCTOS.filter(p => !t || sinAcentos(texto(p)).includes(t))
     .map(p => ({ id: p.id, descripcion: p.descripcion, laboratorio: p.laboratorio, clase: p.clase, unidades: unidadesProducto(p, U, k.desde + k.hasta) }))
     .sort((a, b) => b.unidades - a.unidades);
   return { q: q.get('q') || '', total: lista.length, productos: lista.slice(0, 20) };
@@ -295,6 +298,21 @@ function producto(q) {
   const tiendas = ts.map(t => ({ id: t.id, nombre: t.nombre, zonal: t.zonal, cluster: t.cluster, unidades: Math.round(U * pesoTienda(t) / W * (0.7 + r() * 0.6)), var: { ma: v(), mmaa: v() } }));
   const unidades = tiendas.reduce((s, x) => s + x.unidades, 0);
   return { desde: k.desde, hasta: k.hasta, producto: { id: p.id, descripcion: p.descripcion, laboratorio: p.laboratorio, clase: p.clase, unidades, venta: Math.round(unidades * p.precio), var: { ma: v(), mmaa: v() } }, tiendas };
+}
+
+/* ── /api/farmacias (Info Farmacias, 02/12): maestro de farmacias + venta del rango ── */
+// En el DW sale de comercial.VW_Dim_Farmacia (código, nombre, zonal, cluster, tipo, origen, piloto) y de la memoria de venta.
+function farmacias(q) {
+  const k = kpis(q), U = k.metricas.unidades.valor, V = k.metricas.venta.valor, ts = tiendasDe(q);
+  const W = ts.reduce((s, t) => s + pesoTienda(t), 0) || 1;
+  const filas = ts.map((t, i) => {
+    const r = rnd(hash('f' + t.id + k.desde + k.hasta)), p = pesoTienda(t) / W, v = () => r1((r() - 0.5) * 20);
+    const sinCluster = t.id === '87';   // como en el DW: hay farmacias sin cluster
+    return { id: t.id, nombre: t.nombre, zonal: t.zonal, cluster: sinCluster ? null : t.cluster,
+      tipo: i % 5 === 4 ? 'Nueva' : 'Histórica', origen: 'Plex', piloto: i % 7 === 0 ? 'Piloto' : 'No piloto',
+      unidades: Math.round(U * p), venta: Math.round(V * p * (0.85 + r() * 0.3)), var: { unidades: v(), venta: r1(v() + 30) } };
+  });
+  return { desde: k.desde, hasta: k.hasta, farmacias: filas };
 }
 
 /* ── /api/variaciones (Producto): top 20 de caídas y de crecimiento contra el año anterior ── */
@@ -325,7 +343,11 @@ function laboratorios(q) {
     const unidades = Math.round(k.metricas.unidades.valor * sh), venta = Math.round(k.metricas.venta.valor * sh * (0.7 + r() * 0.6));
     return { nombre, unidades, venta, var: { ma: v(), mmaa: v(), ventaMmaa: r1(v() + 35) }, serie: totMes.map((t, j) => Math.round(t * sh * (0.85 + rnd(hash(nombre + j))() * 0.3))) };
   }).sort((a, b) => b.unidades - a.unidades);
-  return { desde: k.desde, hasta: k.hasta, meses: meses.map(m => m[0].slice(0, 7)), laboratorios: labs };
+  // Tops de caídas y crecimiento contra el año anterior (02/12), como /api/variaciones pero por laboratorio
+  const tops = labs.map(l => { const ant = Math.round(l.unidades / (1 + l.var.mmaa / 100)); return { nombre: l.nombre, unidades: l.unidades, unidadesAnt: ant, dif: l.unidades - ant, var: l.var.mmaa }; });
+  return { desde: k.desde, hasta: k.hasta, meses: meses.map(m => m[0].slice(0, 7)), laboratorios: labs,
+    caidas: tops.filter(f => f.dif < 0).sort((a, b) => a.dif - b.dif).slice(0, 20),
+    crecimiento: tops.filter(f => f.dif > 0).sort((a, b) => b.dif - a.dif).slice(0, 20) };
 }
 
 /* ── /api/categorias (MDM + Categorias): unidad de negocio › clase, mes a mes ── */
@@ -401,7 +423,7 @@ function responder(ruta, params, env) {
     return { status: 200, body: resumen() };
   }
   const DATOS = { '/api/cumplimiento': cumplimiento, '/api/mensual': mensual, '/api/benchmark': benchmark, '/api/productos': buscarProductos,
-    '/api/producto': producto, '/api/variaciones': variaciones, '/api/laboratorios': laboratorios, '/api/categorias': categorias };
+    '/api/producto': producto, '/api/variaciones': variaciones, '/api/laboratorios': laboratorios, '/api/categorias': categorias, '/api/farmacias': farmacias };
   if (DATOS[ruta]) {
     if (env.falla) return { status: 503, body: { error: 'El Data Warehouse se está actualizando o no responde (se carga a la 1, 7, 13 y 19 h). Probá de nuevo en unos minutos.' } };
     const body = DATOS[ruta](q);

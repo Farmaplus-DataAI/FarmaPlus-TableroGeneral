@@ -6,6 +6,13 @@
       "runtimeExecutable": "node",
       "runtimeArgs": ["cod/api/dev/mock.js", "cod/api/public", "3999"],
       "port": 3999
+    },
+    {
+      "name": "mock-tablero-general-3998",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["cod/api/dev/mock.js", "cod/api/public", "3998"],
+      "port": 3998,
+      "autoPort": false
     }
   ]
 }

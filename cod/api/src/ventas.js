@@ -1,9 +1,59 @@
+const fs = require('fs');
+const path = require('path');
 const { getPool } = require('./db');
 const { FUENTES, DIMENSION, ZONAL } = require('./fuentes');
 
 // Fechas del DW, nombres de farmacias y zonales (01/12/2026).
 // Copiado del Tablero Gerencial (cod/api/src/ventas.js), que ya esta validado contra el DW:
 // leerFechas, leerSucursales y zonales son las mismas consultas.
+//
+// Copia en disco (02/12/2026). Antes vivian solo en memoria: al reiniciar el contenedor, el primer
+// /api/filtros tenia que ir al DW, y si coincidia con una recarga (1, 7, 13, 19 h) el tablero quedaba
+// esperando (visto en pre: el DW corto la consulta por un bloqueo con la carga). Ahora se guardan en
+// DIM_ARCHIVO y al arrancar se cargan de ahi. Si lo guardado esta vencido se responde con eso igual
+// y se refresca en segundo plano: nunca se espera al DW si hay algo guardado.
+
+const DIM_ARCHIVO = process.env.DIM_ARCHIVO || path.join(__dirname, '..', 'datos', 'dimensiones.json');
+let guardarT = null;
+function guardarDisco() {
+  clearTimeout(guardarT);
+  guardarT = setTimeout(() => {
+    try {
+      fs.mkdirSync(path.dirname(DIM_ARCHIVO), { recursive: true });
+      const dato = x => x.v && { t: x.t, v: x.v instanceof Map ? [...x.v.entries()] : x.v };
+      fs.writeFileSync(DIM_ARCHIVO + '.tmp', JSON.stringify({ formato: 1, fechas: dato(ultimas), sucursales: dato(dim), zonales: dato(zon) }));
+      fs.renameSync(DIM_ARCHIVO + '.tmp', DIM_ARCHIVO);
+    } catch (e) { console.error('Dimensiones: no se pudieron guardar en disco:', e.message); }
+  }, 2000);
+}
+function cargarDeDisco() {
+  try {
+    const d = JSON.parse(fs.readFileSync(DIM_ARCHIVO, 'utf8'));
+    if (d.formato !== 1) return;
+    if (d.fechas) ultimas = d.fechas;
+    if (d.sucursales) dim = { t: d.sucursales.t, v: new Map(d.sucursales.v) };
+    if (d.zonales) zon = { t: d.zonales.t, v: new Map(d.zonales.v) };
+    console.log(`Dimensiones: copia en disco cargada (ultimo dia cerrado ${ultimas.v ? ultimas.v.cerrado : '?'}, ${dim.v ? dim.v.size : 0} farmacias)`);
+  } catch (e) {
+    console.log(e.code === 'ENOENT' ? 'Dimensiones: sin copia en disco todavia' : 'Dimensiones: no se pudo leer la copia en disco: ' + e.message);
+  }
+}
+// Devuelve lo guardado si hay (y si vencio lo refresca en segundo plano, una sola vez a la vez);
+// si no hay nada, espera al DW. forzar = esperar al DW (lo usa el precalentado); si falla, lo guardado.
+function conCopia(caja, ttl, leer, nombre, forzar) {
+  if (caja.v && !forzar) {
+    if (Date.now() - caja.t >= ttl && !caja.enCurso) {
+      caja.enCurso = leer().catch(e => console.error(`${nombre}: no se pudo refrescar (sigue lo guardado):`, e.message))
+        .finally(() => { caja.enCurso = null; });
+    }
+    return Promise.resolve(caja.v);
+  }
+  // Sin nada guardado: una sola consulta a la vez (si el DW esta colgado, no se apilan pedidos).
+  if (!caja.v && caja.enCurso) return caja.enCurso;
+  const p = leer().catch(e => { if (caja.v) return caja.v; throw e; });
+  if (!caja.v) { caja.enCurso = p; p.catch(() => {}).finally(() => { caja.enCurso = null; }); }
+  return p;
+}
 
 // ── Fechas: texto AAAA-MM-DD en JS ─────────────────────────────────────────
 const FECHA = /^\d{4}-\d{2}-\d{2}$/;
@@ -28,10 +78,7 @@ const diasEntre = (a, b) => Math.round((aDate(b) - aDate(a)) / 864e5);
 // curso), se usa la ultima fecha conocida.
 const TTL = 30 * 60 * 1000;
 let ultimas = { t: 0, v: null };
-async function fechas(forzar = false) {
-  if (ultimas.v && !forzar && Date.now() - ultimas.t < TTL) return ultimas.v;
-  try { return await leerFechas(); } catch (e) { if (ultimas.v) return ultimas.v; throw e; }
-}
+function fechas(forzar = false) { return conCopia(ultimas, TTL, leerFechas, 'Fechas', forzar); }
 async function leerFechas() {
   const pool = await getPool();
   const partes = FUENTES.map(f => `SELECT CONVERT(varchar(10), MAX(${f.columnas.fecha}), 23) AS f,
@@ -41,6 +88,7 @@ async function leerFechas() {
   const mayor = xs => xs.filter(Boolean).sort().pop() || null;
   const max = mayor(filas.map(x => x.f)), cerrado = mayor(filas.map(x => x.c)) || max;
   ultimas = { t: Date.now(), v: { max, cerrado } };
+  guardarDisco();
   return ultimas.v;
 }
 
@@ -52,10 +100,7 @@ async function leerFechas() {
 const SIN_TIPO = 'Sin Tipo';
 const SEIS_H = 6 * 60 * 60 * 1000;
 let dim = { t: 0, v: null };
-async function sucursales() {
-  if (dim.v && Date.now() - dim.t < SEIS_H) return dim.v;
-  try { return await leerSucursales(); } catch (e) { if (dim.v) return dim.v; throw e; }
-}
+function sucursales() { return conCopia(dim, SEIS_H, leerSucursales, 'Farmacias'); }
 async function leerSucursales() {
   const c = DIMENSION.columnas;
   const pool = await getPool();
@@ -85,6 +130,7 @@ async function leerSucursales() {
     }
   } catch (e) { console.error('Farmacias de comercial.VW_Dim_Farmacia:', e.message); }
   dim = { t: Date.now(), v };
+  guardarDisco();
   return dim.v;
 }
 const tipoDe = d => (d && d.tipo ? String(d.tipo).trim() : '') || SIN_TIPO;
@@ -93,21 +139,20 @@ const tipoDe = d => (d && d.tipo ? String(d.tipo).trim() : '') || SIN_TIPO;
 // Map id -> nombre de la zonal. Las que no estan en la vista van como "Sin zonal".
 const SIN_ZONAL = 'Sin zonal';
 let zon = { t: 0, v: null };
-async function zonales() {
-  if (zon.v && Date.now() - zon.t < SEIS_H) return zon.v;
-  try {
-    const c = ZONAL.columnas;
-    const pool = await getPool();
-    const r = await pool.request().query(`
-      SELECT CAST(${c.sucursal} AS nvarchar(100)) AS id, MAX(CAST(${c.zonal} AS nvarchar(20))) AS zid, MAX(${c.responsable}) AS nombre
-      FROM ${ZONAL.nombre} GROUP BY CAST(${c.sucursal} AS nvarchar(100))`);
-    zon = { t: Date.now(), v: new Map(r.recordset.map(f => [f.id, String(f.nombre || '').trim() || (f.zid == null ? SIN_ZONAL : 'Zonal ' + f.zid)])) };
-    return zon.v;
-  } catch (e) { if (zon.v) return zon.v; throw e; }
+async function leerZonales() {
+  const c = ZONAL.columnas;
+  const pool = await getPool();
+  const r = await pool.request().query(`
+    SELECT CAST(${c.sucursal} AS nvarchar(100)) AS id, MAX(CAST(${c.zonal} AS nvarchar(20))) AS zid, MAX(${c.responsable}) AS nombre
+    FROM ${ZONAL.nombre} GROUP BY CAST(${c.sucursal} AS nvarchar(100))`);
+  zon = { t: Date.now(), v: new Map(r.recordset.map(f => [f.id, String(f.nombre || '').trim() || (f.zid == null ? SIN_ZONAL : 'Zonal ' + f.zid)])) };
+  guardarDisco();
+  return zon.v;
 }
+function zonales() { return conCopia(zon, SEIS_H, leerZonales, 'Zonales'); }
 const zonalDe = (z, id) => z.get(String(id)) || SIN_ZONAL;
 
 module.exports = {
-  fechas, sucursales, zonales, zonalDe, tipoDe, SIN_ZONAL,
+  cargarDeDisco, fechas, sucursales, zonales, zonalDe, tipoDe, SIN_ZONAL,
   util: { FECHA, aDate, aTexto, sumarDias, sumarMeses, finDeMes, menosMeses, menosUnAnio, diasEntre }
 };

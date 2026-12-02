@@ -10,6 +10,33 @@
 
 ## 1. En qué quedamos y qué sigue
 
+**Pedidos de Ignacio (02/12), para los prototipos y para cuando se conecten las hojas:**
+1. Cumplimiento: las tarjetas de zonal con **nombre y apellido del zonal** (en el DW ya viene así: `Responsable`).
+2. Cumplimiento: en la tabla, «Línea» → **«Unidad de negocio»**.
+3. Laboratorio: **tops de caídas y de crecimiento** como en Productos, pero por laboratorio.
+4. **Info Farmacias**: agregarla (contenido y ubicación a definir).
+5. Dashboard: debajo de las tarjetas, **otras tarjetas con los mismos totalizadores enfocadas a obras sociales**,
+   visualmente distintas.
+6. **Filtro de obras sociales** (como el Gerencial: con / sin OS).
+7. **Esperar la documentación de Victor** sobre cómo trabajan los productos de obras sociales (define 5 y 6).
+8. Buscador de productos: **buscar también por laboratorio**.
+**Hechos en el prototipo (02/12):** 1 (mock con nombres inventados; el DW ya trae `Responsable`), 2, 3
+(`/api/laboratorios` + `caidas`/`crecimiento`) y 8 (selector «Buscar por: Producto | Laboratorio»,
+`/api/productos?por=laboratorio`) y 4 (**Info farmacias** como subhoja de Benchmark: maestro de farmacias +
+venta del rango, `/api/farmacias`; propuesta aceptada por Ignacio). **Faltan:** 5 y 6 (esperan la documentación
+de Victor). También se arregló Cumplimiento (se había perdido el orden por defecto).
+Nota: el mock del Gerencial también usa el puerto 3999; para probar los dos a la vez hay una configuración
+`mock-tablero-general-3998` en `.claude/launch.json`.
+
+**Arranque sin esperar al DW (02/12):** en pre, al reconstruir cerca de la recarga de las 13 h el tablero tardó:
+el DW cortó la consulta de fechas por un bloqueo (*deadlock victim*) y `/api/filtros` volvió a ir al DW en plena
+recarga. Arreglo: `ventas.js` guarda fechas, farmacias y zonales en `datos/dimensiones.json` y responde con eso
+(refresca en segundo plano); `dashboard.js` espera al DW como mucho 8 s si nunca se cargaron (respaldo: fechas de
+la memoria, códigos en vez de nombres); `index.js` reintenta a los 2 min (hasta 3 veces) si la falla es pasajera
+(bloqueo, timeout). Probado con DW falso: con copia y DW colgado, filtros y tarjetas en 2 ms. **Subido a pre y
+funcionando** (02/12: «Dimensiones: copia en disco cargada»). Ajuste: el precalentado también carga farmacias y
+zonales (antes solo se pedían al abrir el tablero y la copia quedaba con 0 farmacias): falta subir `index.js`.
+
 **⚠️ PRIORIDAD PENDIENTE — validaciones contra el Power BI (postergadas por Ignacio el 02/12):**
 - Dashboard: unidades S/K nov-2026 Plex (esperado ~1.664.638 vs 1.666.263) y sin filtro de origen (Líder);
   diferencias chicas de venta y tickets (−0,09 %).

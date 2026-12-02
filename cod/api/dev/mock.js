@@ -52,12 +52,16 @@
      GET /api/benchmark&cluster=A → { tiendas[{ id, nombre, zonal, cluster, unidades, venta, tickets, ticketProm,
                               pesosPorUnidad, unidadesPorTicket, var:{ unidades|venta:{ week, ma, mmaa, meta1 } } }],
                               clases[{ linea, nombre, unidades, venta, var:{ unidades|venta:{ week, ma } } }], total }   [Bench Tiendas + Catman]
-     GET /api/productos&q=  → { q, total, productos[{ id, descripcion, laboratorio, clase, unidades }] }   (top 20 por unidades)
+     GET /api/productos&q=&por=laboratorio (opcional: busca solo en el laboratorio) →{ q, total, productos[{ id, descripcion, laboratorio, clase, unidades }] }   (top 20 por unidades)
      GET /api/producto&id=  → { producto{ id, descripcion, laboratorio, clase, unidades, venta, var:{ ma, mmaa } },
                               tiendas[{ id, nombre, zonal, cluster, unidades, var:{ ma, mmaa } }] }   (404 si no existe)  [Bench Tienda/Producto]
-     GET /api/variaciones   → { caidas[20], crecimiento[20], tiendas[{ id, nombre, zonal, var, dif }] }
+     GET /api/farmacias     → { desde, hasta, farmacias[{ id, nombre, zonal, cluster (null = sin cluster), tipo, origen, piloto,
+                              unidades, venta, var:{ unidades, venta } }] }   (02/12; var% contra el año anterior)   [Info Farmacias]
+                              En el DW: comercial.VW_Dim_Farmacia + memoria de venta.
+     GET /api/variaciones   →{ caidas[20], crecimiento[20], tiendas[{ id, nombre, zonal, var, dif }] }
                               cada producto: { descripcion, laboratorio, clase, unidades, unidadesAnt, dif, var, sinDescripcion? }   [Producto]
-     GET /api/laboratorios  → { meses[12], laboratorios[{ nombre, unidades, venta, var:{ ma, mmaa, ventaMmaa }, serie[12] }] }   [Laboratorio]
+     GET /api/laboratorios  → { meses[12], laboratorios[{ nombre, unidades, venta, var:{ ma, mmaa, ventaMmaa }, serie[12] }],
+                              caidas[20], crecimiento[20] }   cada top: { nombre, unidades, unidadesAnt, dif, var } (02/12)   [Laboratorio]
      GET /api/categorias    → { meses[12], filas[{ nombre, unidades[12], venta[12], tot{ unidades, venta }, var{ unidades, venta }, hijos[clases] }], total }
                               incluye «NO CATEGORIZADO» como en el Power BI   [MDM + Categorias]
      Definiciones a confirmar: «Semana» (#Week), recetas, qué es kiosco.
