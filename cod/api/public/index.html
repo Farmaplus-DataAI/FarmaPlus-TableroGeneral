@@ -836,7 +836,8 @@ const st = {
   dash: { data: null, loading: false, error: null, firma: null },
   // Cumplimiento: datos, S/K, filas abiertas del árbol (zonal › tienda › línea) y orden de la tabla
   cump: { data: null, loading: false, error: null, firma: null },
-  sk: true, abiertos: new Set(),   // sk: interruptor S/K, compartido por Dashboard y Cumplimiento (arranca prendido, como el Power BI) orden: { col: 'venta', dir: -1 },
+  // sk: interruptor S/K, compartido por Dashboard y Cumplimiento (arranca prendido, como el Power BI)
+  sk: true, abiertos: new Set(), orden: { col: 'venta', dir: -1 },
   // Resto de las pantallas: datos por pantalla, orden de cada tabla y controles propios
   v: {}, ordenes: {}, medida: { ranking: 'unidades', categorias: 'venta' }, cluster: '',
   busq: '', prodSel: null, prodLista: null, prodListaFirma: null,
