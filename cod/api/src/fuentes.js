@@ -154,7 +154,7 @@ const VISTA_LIDER = 'gold.VW_Tablero_Comando_Lider_Detalle';
 // Recetas (pantalla Mes a mes). En el Power BI salian de FACT_TH_RECETA_167; en el DW estan
 // en DW.TH_Recetas (Ignacio, 30/11): una fila por LINEA de receta (Renglon), ~12,8 M filas.
 // OJO: tiene datos personales de pacientes (AfilNombre, AfilNumero...): nunca SELECT *.
-// Como contar recetas, unidades e importe: a definir con explorar-2.js.
+// Regla (01/12): recetas distintas por Sucursal + IDReceta sin NC (Tipo FV, TF y RM cuentan), por FechaDispensacion.
 const RECETAS = {
   nombre: 'DW.TH_Recetas',
   columnas: { origen: 'Origen', sucursal: 'Sucursal', receta: 'IDReceta', fecha: 'FechaDispensacion', unidades: 'Cantidad', tipo: 'Tipo' },
@@ -163,7 +163,7 @@ const RECETAS = {
 };
 
 // Columnas del maestro (MDP) que usa el General ademas de unidad de negocio y clase
-// (explorar.js en el servidor, 30/11).
+// (verificadas en el DW el 30/11).
 const MAESTRO_EXTRA = { descripcion: 'DESCRIPCION', laboratorio: 'Laboratorio', marca: 'Marca' };
 
 // Cluster de cada farmacia: comercial.VW_Dim_Farmacia.cluster (char; vacio en las administrativas).

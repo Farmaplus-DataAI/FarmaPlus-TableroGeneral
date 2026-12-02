@@ -12,12 +12,14 @@ COPY package.json package-lock.json ./
 RUN npm ci --omit=dev && npm cache clean --force \
  && node -e "require('dotenv'); require('express'); require('mssql'); console.log('Dependencias OK')"
 COPY src ./src
+# Diagnosticos de solo lectura (02/12: antes en src/). Se corren con docker compose exec tablero-general npm run test-conexion
+COPY diag ./diag
 # Datos inventados: responden las pantallas que todavia no estan conectadas al DW (MOCK=1).
 COPY dev/datos-mock.js ./dev/datos-mock.js
 COPY public ./public
 # El scp desde Windows deja archivos que solo puede leer su dueño: el usuario node tiene
 # que poder leer todo.
-RUN chmod -R a+rX /app/src /app/dev /app/public
+RUN chmod -R a+rX /app/src /app/diag /app/dev /app/public
 
 # Carpeta de la copia en disco de los datos (volumen en docker-compose).
 RUN mkdir -p /app/datos && chown node:node /app/datos

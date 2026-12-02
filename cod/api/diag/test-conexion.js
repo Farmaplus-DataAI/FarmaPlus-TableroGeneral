@@ -1,11 +1,12 @@
 require('dotenv').config();
-const { getPool } = require('./db');
-const { FUENTES, DIMENSION, ZONAL, MAESTRO } = require('./fuentes');
+const { getPool } = require('../src/db');
+const { FUENTES, DIMENSION, ZONAL, MAESTRO } = require('../src/fuentes');
 
 // Verifica la conexion al DW y que existan las tablas y columnas de fuentes.js que ya estan
 // validadas en el Gerencial. SOLO LECTURA: INFORMATION_SCHEMA y la fecha maxima de la venta.
 // No trae filas de venta (no imprime numeros).
 //   Uso en el servidor:  docker compose exec tablero-general npm run test-conexion
+//   (02/12: movido de src/ a diag/, con los diagnosticos de solo lectura)
 async function main() {
   console.log('Conectando a', process.env.DB_SERVER + ':' + process.env.DB_PORT, '->', process.env.DB_NAME);
   let problemas = 0;

@@ -24,7 +24,7 @@ RESPALDOS="$RAIZ/respaldos"
 GUARDAR=5  # respaldos que se conservan
 
 ARCHIVOS="package.json package-lock.json Dockerfile docker-compose.yml .dockerignore"
-CARPETAS="src dev public"
+CARPETAS="src diag dev public"
 
 for d in "$PRE" "$PROD"; do
   [ -d "$d" ] || { echo "No existe $d"; exit 1; }
@@ -71,11 +71,12 @@ for x in $ARCHIVOS; do
   [ -e "$PRE/$x" ] && cp -a "$PRE/$x" "$PROD/$x"
 done
 rm -rf "$PROD/src" && cp -a "$PRE/src" "$PROD/src"
+rm -rf "$PROD/diag" && cp -a "$PRE/diag" "$PROD/diag"
 rm -rf "$PROD/dev" && cp -a "$PRE/dev" "$PROD/dev"
 # public se copia por dentro (no se borra la carpeta): esta montada en el contenedor
 # y, si se reemplazara, el contenedor seguiria viendo la vieja.
 cp -a "$PRE/public/." "$PROD/public/"
-chmod -R u+rwX,a+rX "$PROD/src" "$PROD/dev" "$PROD/public"
+chmod -R u+rwX,a+rX "$PROD/src" "$PROD/diag" "$PROD/dev" "$PROD/public"
 
 # 3. Reconstruir y reemplazar el contenedor de produccion (los datos guardados quedan)
 cd "$PROD"

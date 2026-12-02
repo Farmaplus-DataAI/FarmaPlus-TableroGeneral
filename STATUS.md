@@ -2,13 +2,23 @@
 
 > **Si sos una sesión nueva de Claude: leé este archivo completo antes de hacer nada.**
 > Es el traspaso técnico del proyecto. Mismo esquema que el Tablero Gerencial
-> (`../Dashboard/FarmaPlus-TableroGerencial/STATUS.md`), que es la referencia de todo lo que se replica.
+> (`../../1. Tablero Gerencial/FarmaPlus-TableroGerencial/`), que es la referencia de todo lo que se replica.
 
-**Actualizado:** 30/11/2026
+**Actualizado:** 02/12/2026
 
 ---
 
 ## 1. En qué quedamos y qué sigue
+
+**🔜 Migración a Obsidian (empezada el 02/12; retomar acá):** el proyecto se mudó a
+`7 Tableros Web/2. Tablero General/` (repo + `Backup/`; la carpeta vieja `0. Tableros/13. Tablero Comando` queda
+tal cual). Vault: `7 Tableros Web/FarmaPlus-TablerosObsidian`, carpeta `Tableros/Tablero General/`. Procedimiento:
+el prompt de migración de Ignacio (pasos 0-6). **Hechos:** 0 rutas, 1 lectura del vault, 2 carpeta (ya limpia),
+3 escaneo y reorganización: `test-conexion.js` a `cod/api/diag/` (Dockerfile, `promover.sh`, `package.json`),
+comentarios de `fuentes.js`, `demo/` a `Backup/2026-12-02_demo/`. **Falta:** rebuild de pre con `diag/` (scp de
+`diag`, Dockerfile, package.json y `promover.sh`; borrar `src/test-conexion.js` en el servidor) **antes de
+promover**; paso 4 (notas en el vault, incluida una nota nueva en `Datos/` para `DW.TH_Recetas`; pedir la página
+de Notion), paso 5 (CLAUDE.md corto, README, sacar STATUS/PROJECT/doc del repo a Backup, Notion corto) y paso 6.
 
 **Pedidos de Ignacio (02/12), para los prototipos y para cuando se conecten las hojas:**
 1. Cumplimiento: las tarjetas de zonal con **nombre y apellido del zonal** (en el DW ya viene así: `Responsable`).
@@ -35,7 +45,7 @@ recarga. Arreglo: `ventas.js` guarda fechas, farmacias y zonales en `datos/dimen
 la memoria, códigos en vez de nombres); `index.js` reintenta a los 2 min (hasta 3 veces) si la falla es pasajera
 (bloqueo, timeout). Probado con DW falso: con copia y DW colgado, filtros y tarjetas en 2 ms. **Subido a pre y
 funcionando** (02/12: «Dimensiones: copia en disco cargada»). Ajuste: el precalentado también carga farmacias y
-zonales (antes solo se pedían al abrir el tablero y la copia quedaba con 0 farmacias): falta subir `index.js`.
+zonales (antes solo se pedían al abrir el tablero y la copia quedaba con 0 farmacias): subido y verificado en pre (copia con 172 farmacias).
 
 **⚠️ PRIORIDAD PENDIENTE — validaciones contra el Power BI (postergadas por Ignacio el 02/12):**
 - Dashboard: unidades S/K nov-2026 Plex (esperado ~1.664.638 vs 1.666.263) y sin filtro de origen (Líder);

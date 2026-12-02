@@ -6,7 +6,7 @@
   "main": "src/index.js",
   "scripts": {
     "start": "node src/index.js",
-    "test-conexion": "node src/test-conexion.js"
+    "test-conexion": "node diag/test-conexion.js"
   },
   "dependencies": {
     "dotenv": "^16.4.5",
