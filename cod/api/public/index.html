@@ -789,7 +789,7 @@ const INFO = {
   buscador: '<b>Cuánto vendió cada tienda de un producto</b> (Bench Tienda/Producto). En el Power BI es una matriz producto × tienda muy pesada; acá se elige el producto y se ven sus tiendas. <b>A validar con los zonales.</b>',
   productos: '<b>Qué productos suben y cuáles caen</b> contra el año anterior (página Producto), en unidades. Diferencia = unidades del rango menos las del mismo tramo del año anterior.',
   porFarmacia: '<b>Variación de unidades contra el año anterior</b> por farmacia, de la que más cae a la que más crece.',
-  farmacias: '<b>Maestro de farmacias</b> (página Info Farmacias del Power BI): código, zonal, cluster, tipo (histórica o nueva), origen y si es piloto, con la venta del rango elegido.<ul><li><b>«—» en Cluster</b>: el maestro no le asigna cluster (por ejemplo, las administrativas).</li><li>Los filtros de origen, sucursal, canal y responsable aplican.</li></ul>',
+  farmacias: '<b>Maestro de farmacias</b> (página Info Farmacias del Power BI): código, zonal, cluster, tipo (histórica o nueva), origen y si es piloto, con la venta del rango elegido.<ul><li>Aparecen las farmacias con venta en el rango. Los datos de la farmacia salen del maestro (<i>VW_Dim_Farmacia</i>); su <b>origen</b> es el de la farmacia, que puede no coincidir con el de cada venta.</li><li><b>«—»</b>: el maestro no tiene ese dato (por ejemplo, farmacias sin cluster).</li><li><b>S/K</b>: el mismo interruptor del Dashboard; saca el kiosco solo de las unidades de Plex.</li><li>Los filtros de origen, sucursal, canal y responsable aplican.</li></ul>',
   labTops: '<b>Qué laboratorios caen y cuáles crecen</b> contra el año anterior, en unidades: los 20 con mayor diferencia para cada lado. Los productos sin laboratorio en el maestro van juntos como «SIN LABORATORIO».',
   laboratorio: '<b>Ventas por laboratorio</b>: unidades y pesos del rango, contra el mes y el año anterior, y la evolución de los últimos 12 meses.',
   categorias: '<b>Ventas por unidad de negocio y clase, mes a mes</b> (MDM y Categorias). Elegí pesos o unidades. Total: los 12 meses; Año ant.: variación contra el mismo período del año anterior.',
@@ -962,6 +962,9 @@ async function iniciar() {
     if (CAPTURA) marcarCapturaLista(true);
     return;
   }
+  // 03/12: el esqueleto del Dashboard ya cumplió. Si se abre en otra pantalla (se recuerda la última),
+  // cargarKpis no corre y el cartel quedaba en «Actualizando» para siempre; en el Dashboard se vuelve a prender.
+  st.dash.loading = false;
   renderFiltros(); pintarEstado();
   renderVista();                 // pide los datos de la pantalla abierta
 }
@@ -1628,7 +1631,7 @@ function renderCumplimiento() {
 const VISTAS = {
   'mes-a-mes': { ruta: '/api/mensual', render: renderMesAMes },
   ranking:     { ruta: '/api/benchmark', extra: () => ({ cluster: st.cluster }), render: renderRanking },
-  farmacias:   { ruta: '/api/farmacias', render: renderFarmacias },
+  farmacias:   { ruta: '/api/farmacias', extra: () => ({ sinKiosco: st.sk }), render: renderFarmacias },
   buscador:    { ruta: '/api/producto', extra: () => ({ id: st.prodSel }), sin: () => !st.prodSel, render: renderBuscador },
   productos:   { ruta: '/api/variaciones', render: renderProductos },
   laboratorio: { ruta: '/api/laboratorios', render: renderLaboratorio },
@@ -1828,7 +1831,7 @@ function renderRanking(d) {
 /* ── Info farmacias (02/12): maestro de farmacias con la venta del rango ── */
 function renderFarmacias(d) {
   if (previo(d)) return;
-  const x = d.data;
+  const x = d.data, uni = x.sinKiosco ? 'Unidades S/K' : 'Unidades';
   const cols = [
     { k: 'nombre', t: 'Farmacia', tipo: 'nombre', w: 'minmax(190px,1.8fr)' },
     { k: 'zonal', t: 'Zonal', tipo: 'txt', w: 'minmax(0,1.3fr)' },
@@ -1836,12 +1839,16 @@ function renderFarmacias(d) {
     { k: 'tipo', t: 'Tipo', tipo: 'txt', w: 'minmax(0,.8fr)' },
     { k: 'origen', t: 'Origen', tipo: 'txt', w: 'minmax(0,.7fr)' },
     { k: 'piloto', t: 'Piloto', tipo: 'txt', w: 'minmax(0,.8fr)' },
-    { k: 'unidades', t: 'Real', tipo: 'intbarra', g: 'Unidades', w: 'minmax(0,1.2fr)' }, { k: 'var.unidades', t: 'Año ant.', tipo: 'var', g: 'Unidades' },
+    { k: 'unidades', t: 'Real', tipo: 'intbarra', g: uni, w: 'minmax(0,1.2fr)' }, { k: 'var.unidades', t: 'Año ant.', tipo: 'var', g: uni },
     { k: 'venta', t: 'Real', tipo: 'mill', g: 'Pesos' }, { k: 'var.venta', t: 'Año ant.', tipo: 'var', g: 'Pesos' },
   ];
-  const filas = x.farmacias.map(f => Object.assign({ _clave: f.id, _sub: 'Código ' + f.id }, f, { cluster: f.cluster || '—' }));   // «—» = sin cluster
-  const cuenta = (k, v) => x.farmacias.filter(f => f[k] === v).length;
-  pagina(d, `<section class="sec">${cabSec('fa1', '01 · INFO FARMACIAS', INFO.farmacias)}
+  // «—» = el maestro no tiene el dato (sin cluster, sin tipo, sin piloto…)
+  const filas = x.farmacias.map(f => Object.assign({ _clave: f.id, _sub: 'Código ' + f.id }, f,
+    { cluster: f.cluster || '—', tipo: f.tipo === 'Historica' ? 'Histórica' : f.tipo || '—', origen: f.origen || '—', piloto: f.piloto || '—', zonal: f.zonal || '—' }));
+  // El DW escribe «Historica» sin tilde: se compara sin tildes ni mayúsculas.
+  const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  const cuenta = (k, v) => x.farmacias.filter(f => norm(f[k]) === norm(v)).length;
+  pagina(d, `<section class="sec">${cabSec('fa1', '01 · INFO FARMACIAS', INFO.farmacias, `<div class="cump-acc">${swSK()}</div>`)}
     ${tabla('farmacias', cols, filas, { orden: { col: 'venta', dir: -1 }, plano: true, titulo: 'Info farmacias' })}
     <div class="nota">${x.farmacias.length} farmacias · ${cuenta('tipo', 'Histórica')} históricas, ${cuenta('tipo', 'Nueva')} nuevas · ${x.farmacias.filter(f => !f.cluster).length} sin cluster. Unidades y pesos del rango elegido, contra los mismos días del año anterior. Tocá un encabezado para ordenar.</div>
   </section>`);

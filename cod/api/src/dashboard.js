@@ -136,4 +136,4 @@ async function hastaValido(q) {
   return { tope, hasta: U.FECHA.test(q.hasta || '') && q.hasta <= tope ? q.hasta : tope };
 }
 
-module.exports = { filtros, kpis, util: { cargando, seleccion, correr, variacion, redondear, hastaValido, elegidos } };
+module.exports = { filtros, kpis, util: { cargando, seleccion, correr, variacion, redondear, hastaValido, elegidos, sinEsperar } };

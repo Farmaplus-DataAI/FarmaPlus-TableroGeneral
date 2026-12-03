@@ -309,10 +309,10 @@ function farmacias(q) {
     const r = rnd(hash('f' + t.id + k.desde + k.hasta)), p = pesoTienda(t) / W, v = () => r1((r() - 0.5) * 20);
     const sinCluster = t.id === '87';   // como en el DW: hay farmacias sin cluster
     return { id: t.id, nombre: t.nombre, zonal: t.zonal, cluster: sinCluster ? null : t.cluster,
-      tipo: i % 5 === 4 ? 'Nueva' : 'Histórica', origen: 'Plex', piloto: i % 7 === 0 ? 'Piloto' : 'No piloto',
+      tipo: i % 5 === 4 ? 'Nueva' : 'Historica', origen: 'Plex', piloto: i % 7 === 0 ? null : 'No Piloto',   // como en el DW (03/12)
       unidades: Math.round(U * p), venta: Math.round(V * p * (0.85 + r() * 0.3)), var: { unidades: v(), venta: r1(v() + 30) } };
   });
-  return { desde: k.desde, hasta: k.hasta, farmacias: filas };
+  return { desde: k.desde, hasta: k.hasta, sinKiosco: !!k.sinKiosco, farmacias: filas };
 }
 
 /* ── /api/variaciones (Producto): top 20 de caídas y de crecimiento contra el año anterior ── */

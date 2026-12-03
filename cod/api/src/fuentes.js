@@ -169,6 +169,16 @@ const MAESTRO_EXTRA = { descripcion: 'DESCRIPCION', laboratorio: 'Laboratorio', 
 // Cluster de cada farmacia: comercial.VW_Dim_Farmacia.cluster (char; vacio en las administrativas).
 const CLUSTER = { columna: 'cluster' };
 
+// Maestro de farmacias para Info farmacias (03/12): la misma vista que ZONAL, un renglon por farmacia
+// (170). Columnas vistas con diag/columnas-farmacias.js: Tipo Historica/Nueva/Bauza/Estilo Salud/
+// Ecommerce (25 nulos), Origen Plex/Lider/Bauza (es el de la farmacia: puede no coincidir con el de la
+// linea de venta), Piloto solo "No Piloto" o nulo, cluster A-E (102 nulos). Tambien tiene Visible,
+// Latitud y Longitud (para Geolocalizacion, si entra).
+const FARMACIA_INFO = {
+  nombre: ZONAL.nombre,
+  columnas: { sucursal: 'ID_Farmacia', nombre: 'Farmacia', tipo: 'Tipo', origen: 'Origen', piloto: 'Piloto', cluster: CLUSTER.columna }
+};
+
 // S/K (sin kiosco) = sin esta unidad de negocio del maestro (DAX "Venta Unidades_S/K"; texto
 // verificado en el MDP el 30/11). SOLO AFECTA A LAS UNIDADES: nunca a la venta ni a los tickets
 // (Ignacio, 01/12). Regla de origen (DAX "Venta Unidades_ReglaOrigen", la de la tarjeta del Power
@@ -176,4 +186,4 @@ const CLUSTER = { columna: 'cluster' };
 // con kiosco.
 const KIOSCO = { udn: 'ALIMENTOS Y BEBIDAS', origenes: ['Plex'] };
 
-module.exports = { FUENTES, DIMENSION, ZONAL, MAESTRO, MAESTROS, VISTA_LIDER, RECETAS, MAESTRO_EXTRA, CLUSTER, KIOSCO, base, FILTROS, AGREGADOS };
+module.exports = { FUENTES, DIMENSION, ZONAL, MAESTRO, MAESTROS, VISTA_LIDER, RECETAS, MAESTRO_EXTRA, CLUSTER, FARMACIA_INFO, KIOSCO, base, FILTROS, AGREGADOS };

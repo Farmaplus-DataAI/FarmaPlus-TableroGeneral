@@ -55,9 +55,11 @@
      GET /api/productos&q=&por=laboratorio (opcional: busca solo en el laboratorio) →{ q, total, productos[{ id, descripcion, laboratorio, clase, unidades }] }   (top 20 por unidades)
      GET /api/producto&id=  → { producto{ id, descripcion, laboratorio, clase, unidades, venta, var:{ ma, mmaa } },
                               tiendas[{ id, nombre, zonal, cluster, unidades, var:{ ma, mmaa } }] }   (404 si no existe)  [Bench Tienda/Producto]
-     GET /api/farmacias     → { desde, hasta, farmacias[{ id, nombre, zonal, cluster (null = sin cluster), tipo, origen, piloto,
+     GET /api/farmacias&sinKiosco=1 → { desde, hasta, sinKiosco, farmacias[{ id, nombre, zonal, cluster, tipo, origen, piloto,
                               unidades, venta, var:{ unidades, venta } }] }   (02/12; var% contra el año anterior)   [Info Farmacias]
-                              En el DW: comercial.VW_Dim_Farmacia + memoria de venta.
+                              API real (03/12): solo farmacias con venta en el rango; datos de comercial.VW_Dim_Farmacia
+                              (null = el maestro no lo tiene: tipo "Historica" sin tilde, piloto "No Piloto" o null) + memoria
+                              de venta. sinKiosco=1 como en /api/kpis (solo unidades, regla de origen).
      GET /api/variaciones   →{ caidas[20], crecimiento[20], tiendas[{ id, nombre, zonal, var, dif }] }
                               cada producto: { descripcion, laboratorio, clase, unidades, unidadesAnt, dif, var, sinDescripcion? }   [Producto]
      GET /api/laboratorios  → { meses[12], laboratorios[{ nombre, unidades, venta, var:{ ma, mmaa, ventaMmaa }, serie[12] }],

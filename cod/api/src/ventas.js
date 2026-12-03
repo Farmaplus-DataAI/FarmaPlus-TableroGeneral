@@ -1,7 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const { getPool } = require('./db');
-const { FUENTES, DIMENSION, ZONAL } = require('./fuentes');
+const { FUENTES, DIMENSION, ZONAL, FARMACIA_INFO } = require('./fuentes');
 
 // Fechas del DW, nombres de farmacias y zonales (01/12/2026).
 // Copiado del Tablero Gerencial (cod/api/src/ventas.js), que ya esta validado contra el DW:
@@ -21,7 +21,7 @@ function guardarDisco() {
     try {
       fs.mkdirSync(path.dirname(DIM_ARCHIVO), { recursive: true });
       const dato = x => x.v && { t: x.t, v: x.v instanceof Map ? [...x.v.entries()] : x.v };
-      fs.writeFileSync(DIM_ARCHIVO + '.tmp', JSON.stringify({ formato: 1, fechas: dato(ultimas), sucursales: dato(dim), zonales: dato(zon) }));
+      fs.writeFileSync(DIM_ARCHIVO + '.tmp', JSON.stringify({ formato: 1, fechas: dato(ultimas), sucursales: dato(dim), zonales: dato(zon), info: dato(inf) }));
       fs.renameSync(DIM_ARCHIVO + '.tmp', DIM_ARCHIVO);
     } catch (e) { console.error('Dimensiones: no se pudieron guardar en disco:', e.message); }
   }, 2000);
@@ -33,6 +33,7 @@ function cargarDeDisco() {
     if (d.fechas) ultimas = d.fechas;
     if (d.sucursales) dim = { t: d.sucursales.t, v: new Map(d.sucursales.v) };
     if (d.zonales) zon = { t: d.zonales.t, v: new Map(d.zonales.v) };
+    if (d.info) inf = { t: d.info.t, v: new Map(d.info.v) };
     console.log(`Dimensiones: copia en disco cargada (ultimo dia cerrado ${ultimas.v ? ultimas.v.cerrado : '?'}, ${dim.v ? dim.v.size : 0} farmacias)`);
   } catch (e) {
     console.log(e.code === 'ENOENT' ? 'Dimensiones: sin copia en disco todavia' : 'Dimensiones: no se pudo leer la copia en disco: ' + e.message);
@@ -152,7 +153,24 @@ async function leerZonales() {
 function zonales() { return conCopia(zon, SEIS_H, leerZonales, 'Zonales'); }
 const zonalDe = (z, id) => z.get(String(id)) || SIN_ZONAL;
 
+// ── Maestro de farmacias para Info farmacias (03/12; se guarda 6 h) ──────────
+// Map id -> { nombre, tipo, origen, piloto, cluster } de FARMACIA_INFO. Textos recortados; vacio = null.
+let inf = { t: 0, v: null };
+async function leerInfoFarmacias() {
+  const c = FARMACIA_INFO.columnas;
+  const pool = await getPool();
+  const r = await pool.request().query(`
+    SELECT CAST(${c.sucursal} AS nvarchar(100)) AS id, ${c.nombre} AS nombre, ${c.tipo} AS tipo,
+      ${c.origen} AS origen, ${c.piloto} AS piloto, ${c.cluster} AS cluster
+    FROM ${FARMACIA_INFO.nombre}`);
+  const t = x => (x == null ? null : String(x).trim() || null);
+  inf = { t: Date.now(), v: new Map(r.recordset.map(f => [f.id, { nombre: t(f.nombre), tipo: t(f.tipo), origen: t(f.origen), piloto: t(f.piloto), cluster: t(f.cluster) }])) };
+  guardarDisco();
+  return inf.v;
+}
+function infoFarmacias() { return conCopia(inf, SEIS_H, leerInfoFarmacias, 'Info farmacias'); }
+
 module.exports = {
-  cargarDeDisco, fechas, sucursales, zonales, zonalDe, tipoDe, SIN_ZONAL,
+  cargarDeDisco, fechas, sucursales, zonales, zonalDe, tipoDe, infoFarmacias, SIN_ZONAL,
   util: { FECHA, aDate, aTexto, sumarDias, sumarMeses, finDeMes, menosMeses, menosUnAnio, diasEntre }
 };

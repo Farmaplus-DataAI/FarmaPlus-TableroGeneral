@@ -7,6 +7,7 @@ const memoria = require('./memoria');
 const dashboard = require('./dashboard');
 const recetas = require('./recetas');
 const { mensual } = require('./mensual');
+const { farmacias } = require('./farmacias');
 
 // Tablero General FarmaPlus (esqueleto 30/11/2026; Dashboard conectado 01/12/2026).
 // Misma base que el Tablero Gerencial: el front (public/) y la API en el mismo contenedor y
@@ -14,6 +15,7 @@ const { mensual } = require('./mensual');
 //   - /api/health   la API esta viva (no toca la base)
 //   - /api/estado   indicador del encabezado (no toca la base)
 //   - /api/filtros, /api/kpis   Dashboard, desde la memoria de totales por dia (memoria.js)
+//   - /api/mensual (Mes a mes, oculto) y /api/farmacias (Info farmacias, 03/12)
 // El resto de las pantallas se van conectando al DW de a una. Mientras tanto, con MOCK=1 en el
 // .env responden con los datos inventados de dev/datos-mock.js (el pie del tablero lo avisa);
 // sin MOCK responden 503 con un aviso.
@@ -58,7 +60,7 @@ async function precalentar() {
     const { cerrado } = await ventas.fechas(true);
     // Farmacias y zonales al dia en la copia en disco aunque nadie haya abierto el tablero (02/12):
     // si no, el proximo reinicio en plena recarga del DW mostraria codigos en vez de nombres.
-    await Promise.all([ventas.sucursales(), ventas.zonales()]);
+    await Promise.all([ventas.sucursales(), ventas.zonales(), ventas.infoFarmacias()]);
     await memoria.mantener(cerrado);
     if (memoria.resumen().error) throw new Error(memoria.resumen().error);
     // Recetas despues de la venta, para no cargar al DW con las dos a la vez.
@@ -139,6 +141,7 @@ app.get('/api/estado', (req, res) => {
 app.get('/api/filtros', ruta(dashboard.filtros));
 app.get('/api/kpis', ruta(dashboard.kpis));
 app.get('/api/mensual', ruta(mensual));
+app.get('/api/farmacias', ruta(farmacias));
 
 // Pantallas todavia sin consultas reales. A medida que se conecten al DW, cada ruta se
 // declara arriba de esta y deja de pasar por aca.

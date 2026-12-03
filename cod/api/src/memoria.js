@@ -197,6 +197,22 @@ function total(d0, d1, pasa, sk) {
   return r;
 }
 
+// Totales de d0..d1 por farmacia (Info farmacias, 03/12): Map id -> { unidades, venta, tickets }.
+// null si la memoria no cubre el rango. Mismas reglas que total().
+function porSucursal(d0, d1, pasa, sk) {
+  if (!cubre(d0, d1)) return null;
+  const r = new Map();
+  for (let d = d0; d <= d1; d = U.sumarDias(d, 1)) {
+    for (const f of dias.get(d) || []) if (pasa(f)) {
+      const id = dic.suc[f[F.SUC]];
+      let x = r.get(id);
+      if (!x) r.set(id, x = { unidades: 0, venta: 0, tickets: 0 });
+      x.unidades += f[F.U] - (sk && sk(f) ? f[F.K] || 0 : 0); x.venta += f[F.V]; x.tickets += f[F.T];
+    }
+  }
+  return r;
+}
+
 // Valores distintos de origen, farmacia y canal con venta entre d0 y d1 (para los filtros).
 function valores(d0, d1) {
   const o = new Set(), s = new Set(), c = new Set();
@@ -209,4 +225,4 @@ function valores(d0, d1) {
 const lista = () => estado.lista;
 const resumen = () => ({ lista: estado.lista, desde: estado.desde, hasta: estado.hasta, actualizada: estado.actualizada, cargando: estado.cargando, progreso: estado.progreso, error: estado.error });
 
-module.exports = { cargarDeDisco, mantener, cubre, filtro, sinKiosco, delDia, total, valores, lista, resumen };
+module.exports = { cargarDeDisco, mantener, cubre, filtro, sinKiosco, delDia, total, porSucursal, valores, lista, resumen };
