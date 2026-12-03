@@ -3,7 +3,7 @@ const memoria = require('./memoria');
 const U = ventas.util;
 
 // Pantalla Dashboard (01/12/2026): /api/filtros y /api/kpis, desde la memoria de totales por dia.
-// Contrato: comentario del principio de cod/api/dev/mock.js. Reglas: doc/01_Contrato_Datos.md.
+// Contrato: comentario del principio de cod/api/dev/mock.js. Reglas: nota «General - Contrato de datos» del vault.
 
 // Error para el usuario mientras la memoria se arma la primera vez (status 503 en index.js).
 function cargando() {

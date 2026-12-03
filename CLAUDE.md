@@ -1,57 +1,48 @@
 # Tablero General FarmaPlus
 
-Tablero web que reemplaza al Power BI "Tablero General": venta neta, unidades, tickets y ticket promedio, matriz de
-variaciones (MMAA, MA, metas), evolutivo diario y, más adelante, surtido, tiendas y datos maestros.
+Migración a web del Power BI «Tablero General» (T13 Comando): venta, unidades, tickets y ticket promedio contra el año anterior, el mes anterior y las metas, más cumplimiento, benchmark de tiendas y producto y laboratorio. Misma arquitectura que el Tablero Gerencial.
 
-**Antes de hacer nada, leé `STATUS.md` completo.** Es el traspaso técnico: en qué quedamos, qué sigue, decisiones
-cerradas y trampas conocidas. La arquitectura y el procedimiento están en `PROJECT.md` (igual al Tablero Gerencial).
+## Documentación: vault de Obsidian
 
-## Cómo trabaja Ignacio
+Toda la documentación técnica vive en el vault, **no en este repo**:
 
-- Español de Argentina. Respuestas breves.
-- **Un paso por vez.** No pasar al siguiente sin cerrar el anterior.
-- **Explicar qué se va a hacer y por qué antes de hacerlo.** Si falta información, preguntar en vez de suponer.
-- Nunca pedir ni aceptar credenciales en el chat.
+`C:\Users\iglucero\OneDrive - FARMAPLUS\Power BI - Documentos\7 Tableros Web\FarmaPlus-TablerosObsidian`
 
-## Git
+**Al empezar, leer solo esto, en orden:**
+1. `Cómo usar este vault.md`
+2. `Tableros/Tablero General/Tablero General.md` (índice)
+3. `Tableros/Tablero General/General - Estado actual.md`
 
-Repo privado del área: `Farmaplus-DataAI/FarmaPlus-TableroGeneral` (desde el 19/11). Rama de trabajo: `main`.
-El commit y el push los hace Ignacio: dejarle los comandos listos.
-**Commit + `git push` una sola vez, al terminar el día de trabajo**, y anotar el día en `STATUS.md` §6 y en Notion.
-Al empezar una sesión: `git pull`.
+Después, solo las notas que la tarea necesite, siguiendo los enlaces. **No leer carpetas enteras.** Al cerrar el día, seguir `Procesos/Documentación diaria.md`.
 
-## Límites
+**Escribir solo en `Tableros/Tablero General/`.** Las notas compartidas (Datos, Infraestructura, Procesos, Personas) y las de otros tableros se enlazan, no se tocan: para cambiar o agregar algo ahí, preguntarle antes a Ignacio.
 
-El servidor (`172.30.40.67`) y el Data Warehouse (`192.168.0.168`) están en la **red interna de FarmaPlus**.
+Si el vault o el repo no están en esas rutas, **preguntarle a Ignacio la ruta actual** (las carpetas se reorganizaron el 02/12/2026 y pueden volver a cambiar). Repo: `7 Tableros Web\2. Tablero General\FarmaPlus-TableroGeneral`.
 
-- Desde una sesión en la nube se puede editar código, pero no correr la API contra datos reales.
-- En una sesión local (PC de Ignacio) igual: **preguntar antes** de correr algo contra el servidor o el DW, y nunca
-  probar en producción.
-- Los comandos del servidor (`scp`, `docker`) los corre Ignacio y pega la salida.
+## Reglas (resumen; detalle en `Procesos/Forma de trabajo con Ignacio.md`)
 
-## Dónde está cada cosa
+- Español de Argentina. Respuestas breves. **Un paso por vez.**
+- **Explicar qué se va a hacer y por qué antes de hacerlo**, y esperar el ok. Si falta información, preguntar.
+- **Nunca pedir ni aceptar credenciales en el chat.** Solo en el `.env` del servidor.
+- Preguntar antes de correr algo contra el servidor (`172.30.40.67`) o el DW (`192.168.0.168`). **Nunca probar en producción (3007).** Los comandos del servidor los corre Ignacio y pega la salida; los locales de rutina, Claude.
+- `DW.TH_Recetas` tiene datos personales de pacientes: **nunca `SELECT *`**, solo conteos.
+- Ningún número real en el mock, el demo ni el repo.
+- **Backup** antes de cada cambio en `../Backup/<AAAA-MM-DD>_antes-<cambio>/`.
+- `git pull` al empezar. **Commit + `git push origin main` una sola vez, al terminar el día** (los corre Ignacio: dejarle los comandos). Nunca commitear `.env`, `.pptx`, `inf/` ni datos.
+- Notion: PROYECTO WEB → Tableros → «TABLERO - GENERAL» (resumen corto y tareas).
+
+## Dónde está cada cosa en el código
 
 | Qué | Dónde |
 |---|---|
-| Frontend (un solo HTML, sin librerías ni build) | `cod/api/public/index.html` |
-| Servidor de prueba con datos inventados + **contrato de la API** (comentario del principio) | `cod/api/dev/mock.js` |
-| Datos inventados (los comparten el mock y el demo) | `cod/api/dev/datos-mock.js` |
-| Archivo de demostración para mostrar el diseño (`node cod/api/dev/armar-demo.js`) | `demo/Tablero_General_demo.html` |
-| Nombres de tablas y columnas del DW | `cod/api/src/fuentes.js` — **único lugar** (todavía no existe) |
-| Qué dato necesita cada bloque del tablero | `doc/01_Contrato_Datos.md` (a armar con el relevamiento del Power BI) |
-| Maqueta original de Claude Design (no se toca) | `cod/maquetas/` |
-| Arquitectura y procedimiento | `PROJECT.md` |
-| Referencia de todo lo que se replica | Tablero Gerencial: `../Dashboard/FarmaPlus-TableroGerencial/` |
+| Tablas y columnas del DW (**único lugar**) | `cod/api/src/fuentes.js` |
+| Fechas, farmacias, zonales · memorias | `cod/api/src/ventas.js` · `memoria.js`, `recetas.js` |
+| Rutas, estado y precalentado · pantallas | `cod/api/src/index.js` · `dashboard.js`, `mensual.js` |
+| Front (un solo HTML, sin librerías) | `cod/api/public/index.html` |
+| Diagnósticos de solo lectura | `cod/api/diag/` |
+| Mock + **contrato de la API** (comentario del principio) | `cod/api/dev/mock.js`, datos en `datos-mock.js` (`.claude/launch.json`: puertos 3999 y 3998) |
+| Demo para mostrar el diseño | `node cod/api/dev/armar-demo.js` → `demo/` (no se sube) |
+| Script del servidor | `cod/servidor/promover.sh` |
+| Maqueta original (no se toca) | `cod/maquetas/` |
 
-## Probar en la PC
-
-```
-node cod/api/dev/mock.js cod/api/public 3999      → http://localhost:3999
-```
-
-Nunca abrir `index.html` con doble clic: sin el servidor no llega a la API ("Failed to fetch").
-
-## Bitácora
-
-Notion, en **BI / Base → "Tablero General"** (a crear), con el mismo formato que la del Gerencial: lo más reciente
-arriba, solo los días trabajados.
+Probar en la PC: `node cod/api/dev/mock.js cod/api/public 3999` → `http://localhost:3999`. Nunca abrir `index.html` con doble clic.

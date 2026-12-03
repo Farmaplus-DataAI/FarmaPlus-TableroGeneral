@@ -1,10 +1,11 @@
 # Tablero General FarmaPlus
 
-Tablero web que reemplaza al **Tablero General** de Power BI: la venta de la empresa con sus variaciones contra el
-año anterior, el mes anterior y las metas, y su evolución día por día.
+Tablero web que reemplaza al **Tablero General** de Power BI (Tablero 13 Comando): la venta de la empresa con sus
+variaciones contra el año anterior, el mes anterior y las metas, el cumplimiento por zonal y tienda, el benchmark
+de tiendas y el análisis por producto y laboratorio.
 
-> Estado al **18/11/2026** · El traspaso técnico completo está en [`STATUS.md`](STATUS.md).
-> Arquitectura y procedimiento (iguales al Tablero Gerencial) en [`PROJECT.md`](PROJECT.md).
+> Estado al **03/12/2026**. Documentación técnica en el vault de Obsidian `7 Tableros Web/FarmaPlus-TablerosObsidian`
+> (índice: `Tableros/Tablero General/Tablero General.md`); resumen en Notion (PROYECTO WEB → «TABLERO - GENERAL»).
 
 ---
 
@@ -12,21 +13,21 @@ año anterior, el mes anterior y las metas, y su evolución día por día.
 
 | Bloque | Qué tiene |
 |---|---|
-| **Lectura rápida** | Venta neta del período, unidades, tickets y ticket promedio, con la variación contra el año anterior y el día de ayer |
-| **Matriz comparativa** | Cada métrica contra el año anterior (también "Históricas"), el mes anterior y las metas 1 y 3 |
-| **Evolutivo diario** | Venta, unidades y tickets por día: paneles con su propia escala o índice comparado |
-| Surtido, Tiendas, Datos maestros | Pantallas provisionales: se definen con el relevamiento del Power BI |
+| **Dashboard** | Unidades, venta neta, tickets y ticket promedio del período, con la variación contra el año anterior, el mes anterior, las metas y el día de ayer; evolutivo diario. Interruptor S/K (sin kiosco) |
+| **Cumplimiento** | Por zonal y tienda: pesos y unidades contra Meta 1, 2 y 3, con semáforo |
+| **Benchmark** | Ranking de tiendas, buscador de productos (por producto o laboratorio) e Info farmacias |
+| **Producto y laboratorio** | Tops de caídas y de crecimiento por producto y por laboratorio; categorías mes a mes |
 
-Filtros: fecha (calendario de días, meses o años, con atajos), origen y sucursales (varias a la vez, con buscador),
-canal y responsable. Tema claro y oscuro con vidrio estilo Apple, versión celular, carteles «i» con explicaciones.
+Filtros: fecha (calendario de días, meses o años), origen y sucursales (varias a la vez), canal y zonal. Tema claro
+y oscuro, versión celular, carteles «i» con explicaciones.
 
 ## Estado
 
 | Parte | Estado |
 |---|---|
-| 🟢 **Front del Dashboard** | Terminado contra el servidor de prueba (datos inventados) |
-| 🟡 **Relevamiento del Power BI y contrato de datos** | Por empezar |
-| ⚪ **API real, preproducción, producción, alta en el Data Hub** | Pendiente |
+| 🟡 **Preproducción** | Dashboard con datos reales del Data Warehouse. El resto de las pantallas, con datos inventados mientras se conectan |
+| ⚪ **Producción** | Pendiente: después de validar contra Power BI |
+| ⏳ **Esperando** | Objetivos (Excel en SharePoint) y la definición de obras sociales |
 
 ## Cómo funciona
 
@@ -34,34 +35,35 @@ canal y responsable. Tema claro y oscuro con vidrio estilo Apple, versión celul
 Sistemas → ETL → Data Warehouse (SQL Server) → API Node/Express (Docker) → navegador (HTML + JS plano)
 ```
 
-Mismo esquema que el Tablero Gerencial: la API guarda cada respuesta y nunca hace esperar al Data Warehouse, el
-front no calcula (da formato y dibuja) y producción y preproducción corren en contenedores separados.
+Mismo esquema que el Tablero Gerencial: la API guarda en memoria los totales por día y farmacia, y una copia en
+disco, así las pantallas responden en milisegundos y nunca esperan al Data Warehouse, incluso durante sus cargas.
+El front no calcula: da formato y dibuja. Producción y preproducción corren en contenedores separados.
 
 ## Estructura
 
 ```
 ├── README.md          esta página
-├── STATUS.md          traspaso técnico: en qué quedamos, qué sigue, decisiones y trampas
-├── CLAUDE.md          contexto para trabajar con Claude Code
-├── PROJECT.md         arquitectura y procedimiento (común a todos los tableros)
+├── CLAUDE.md          contexto para Claude Code (apunta al vault de Obsidian)
 ├── cod/
 │   ├── api/
+│   │   ├── src/       API: index.js (rutas), fuentes.js (tablas del DW), ventas.js, memoria.js, recetas.js,
+│   │   │              dashboard.js, mensual.js
+│   │   ├── diag/      diagnósticos de solo lectura (se corren en el servidor)
 │   │   ├── public/    el tablero (index.html) y el logo
 │   │   └── dev/       servidor de prueba con datos inventados (mock.js) y el contrato de la API
+│   ├── servidor/      promover.sh (preproducción → producción)
 │   └── maquetas/      diseño original de Claude Design
-├── doc/               contrato de datos, consultas al DW y cómo funciona (a completar)
-├── img/               logos de origen
-└── inf/               exports de Power BI y Excel de referencia (no se sube)
+└── img/               logos de origen
 ```
 
 ## Para trabajar en la PC
 
 ```bash
 node cod/api/dev/mock.js cod/api/public 3999    # tablero con datos inventados en http://localhost:3999
-node cod/api/dev/armar-demo.js                   # demo/Tablero_General_demo.html: se abre con doble clic, para mostrar
+node cod/api/dev/armar-demo.js                   # demo/Tablero_General_demo.html, para mostrar el diseño
 ```
 
-Las credenciales del Data Warehouse van a vivir solo en el `.env` del servidor: **nunca** se suben al repositorio.
+Las credenciales del Data Warehouse viven solo en el `.env` del servidor: **nunca** se suben al repositorio.
 
 ---
 
