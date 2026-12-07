@@ -49,6 +49,12 @@ const FUENTES = [
 //   linea    todavia no existe en ninguna fuente, necesita un tipo
 //   ticket   en una tabla es numero y en otra texto. Al unirlas, SQL convierte
 //            todo a numero y los tickets de Bauza (18 digitos) no entran
+// Farmacias administrativas (03/12/2026, como el Gerencial desde el 02/12): venta administrativa, no de
+// mostrador. Se sacan de toda la venta (base()) y de las recetas. Cambiar la lista obliga a subir el
+// FORMATO de memoria.js y de recetas.js (las copias en disco se descartan y se rearman).
+const EXCLUIDAS = ['1', '3885'];
+const fuera = col => EXCLUIDAS.length ? ` AND ${col} NOT IN (${EXCLUIDAS.map(x => `'${x}'`).join(',')})` : '';
+
 const CAMPOS = [
   ['fecha', 'Fecha', 'date'],
   ['origen', 'Origen', null],
@@ -82,7 +88,7 @@ function base(rangos, extra = [], antes = {}) {
     const donde = rangos.map(([a, b]) => `(${c.fecha} >= @${a} AND ${c.fecha} < @${b})`).join(' OR ');
     const suc = ids && ids.length ? ` AND ${c.sucursal} IN (${ids.map(x => `'${x}'`).join(',')})` : '';
     const os = sinOS && c.cobertura ? ` AND ISNULL(${c.cobertura}, 0) = 0` : '';
-    return `SELECT ${cols} FROM ${f.nombre} WHERE (${donde})${suc}${os}`;
+    return `SELECT ${cols} FROM ${f.nombre} WHERE (${donde})${suc}${os}${fuera(c.sucursal)}`;
   }).join('\n        UNION ALL\n        ');
 }
 
@@ -186,4 +192,4 @@ const FARMACIA_INFO = {
 // con kiosco.
 const KIOSCO = { udn: 'ALIMENTOS Y BEBIDAS', origenes: ['Plex'] };
 
-module.exports = { FUENTES, DIMENSION, ZONAL, MAESTRO, MAESTROS, VISTA_LIDER, RECETAS, MAESTRO_EXTRA, CLUSTER, FARMACIA_INFO, KIOSCO, base, FILTROS, AGREGADOS };
+module.exports = { FUENTES, DIMENSION, ZONAL, MAESTRO, MAESTROS, VISTA_LIDER, RECETAS, MAESTRO_EXTRA, CLUSTER, FARMACIA_INFO, KIOSCO, EXCLUIDAS, fuera, base, FILTROS, AGREGADOS };

@@ -1,7 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const { getPool, sql } = require('./db');
-const { RECETAS } = require('./fuentes');
+const { RECETAS, fuera } = require('./fuentes');
 const { util: U } = require('./ventas');
 
 // Recetas por dia x farmacia, en memoria (02/12/2026). Para Mes a mes: SOLO TOTALES (el detalle de
@@ -18,7 +18,7 @@ const { util: U } = require('./ventas');
 const DESDE = '2025-01-01'; // la tabla empieza ahi
 const DIAS_REFRESCO = 7;
 const REFRESCO_MS = 60 * 60 * 1000;
-const FORMATO = 1;
+const FORMATO = 2; // 2 (03/12): sin las farmacias administrativas (EXCLUIDAS de fuentes.js)
 const ARCHIVO = process.env.RECETAS_ARCHIVO || path.join(__dirname, '..', 'datos', 'recetas.json');
 const c = RECETAS.columnas;
 
@@ -34,7 +34,7 @@ async function leerRango(d0, d1) {
       SELECT CONVERT(varchar(10), ${c.fecha}, 23) AS fecha, CAST(${c.sucursal} AS nvarchar(100)) AS sucursal,
              COUNT(DISTINCT ${c.receta}) AS n
       FROM ${RECETAS.nombre}
-      WHERE ${c.fecha} >= @d0 AND ${c.fecha} < @d1 AND LTRIM(RTRIM(ISNULL(${c.tipo}, ''))) <> 'NC'
+      WHERE ${c.fecha} >= @d0 AND ${c.fecha} < @d1 AND LTRIM(RTRIM(ISNULL(${c.tipo}, ''))) <> 'NC'${fuera(c.sucursal)}
       GROUP BY ${c.fecha}, ${c.sucursal}
       OPTION (RECOMPILE)
     `);

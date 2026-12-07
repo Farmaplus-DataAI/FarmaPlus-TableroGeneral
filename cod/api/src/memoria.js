@@ -30,7 +30,7 @@ const DIAS_REFRESCO = 7;
 const REFRESCO_MS = 60 * 60 * 1000;
 const HORA = Number(process.env.MEMORIA_HORA || 4);
 const MESES_NOCHE = 13;
-const FORMATO = 2; // 2 (01/12): + unidades de kiosco. Al cambiar, la copia en disco se descarta y se rearma
+const FORMATO = 3; // 2 (01/12): + unidades de kiosco. 3 (03/12): sin las farmacias administrativas (EXCLUIDAS de fuentes.js). Al cambiar, la copia en disco se descarta y se rearma
 const ARCHIVO = process.env.MEMORIA_ARCHIVO || path.join(__dirname, '..', 'datos', 'memoria.json');
 
 // Columnas de cada fila guardada: indices de farmacia, origen y canal (ver dic) y las medidas.
