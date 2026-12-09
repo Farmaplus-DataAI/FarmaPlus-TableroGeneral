@@ -10,6 +10,7 @@ const { mensual } = require('./mensual');
 const { farmacias } = require('./farmacias');
 const memoriaUdn = require('./memoria-udn');
 const { categorias } = require('./categorias');
+const { benchmark } = require('./benchmark');
 
 // Tablero General FarmaPlus (esqueleto 30/11/2026; Dashboard conectado 01/12/2026).
 // Misma base que el Tablero Gerencial: el front (public/) y la API en el mismo contenedor y
@@ -19,6 +20,7 @@ const { categorias } = require('./categorias');
 //   - /api/filtros, /api/kpis   Dashboard, desde la memoria de totales por dia (memoria.js)
 //   - /api/mensual (Mes a mes, oculto) y /api/farmacias (Info farmacias, 03/12)
 //   - /api/categorias (Categorias, 07/12), desde la memoria de unidad de negocio (memoria-udn.js)
+//   - /api/benchmark (Ranking de tiendas, 09/12), de las dos memorias
 // El resto de las pantallas se van conectando al DW de a una. Mientras tanto, con MOCK=1 en el
 // .env responden con los datos inventados de dev/datos-mock.js (el pie del tablero lo avisa);
 // sin MOCK responden 503 con un aviso.
@@ -150,6 +152,7 @@ app.get('/api/kpis', ruta(dashboard.kpis));
 app.get('/api/mensual', ruta(mensual));
 app.get('/api/farmacias', ruta(farmacias));
 app.get('/api/categorias', ruta(categorias));
+app.get('/api/benchmark', ruta(benchmark));
 
 // Pantallas todavia sin consultas reales. A medida que se conecten al DW, cada ruta se
 // declara arriba de esta y deja de pasar por aca.

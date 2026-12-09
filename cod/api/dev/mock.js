@@ -52,6 +52,9 @@
      GET /api/benchmark&cluster=A → { tiendas[{ id, nombre, zonal, cluster, unidades, venta, tickets, ticketProm,
                               pesosPorUnidad, unidadesPorTicket, var:{ unidades|venta:{ week, ma, mmaa, meta1 } } }],
                               clases[{ linea, nombre, unidades, venta, var:{ unidades|venta:{ week, ma } } }], total }   [Bench Tiendas + Catman]
+                              API real (09/12): tiendas de la memoria de totales, clases de la memoria de unidad de
+                              negocio; week = 7 dias hasta «hasta» contra los 7 anteriores; meta1 null; clasesAviso
+                              (texto) con clases [] mientras esa memoria se arma; cluster del maestro de farmacias.
      GET /api/productos&q=&por=laboratorio (opcional: busca solo en el laboratorio) →{ q, total, productos[{ id, descripcion, laboratorio, clase, unidades }] }   (top 20 por unidades)
      GET /api/producto&id=  → { producto{ id, descripcion, laboratorio, clase, unidades, venta, var:{ ma, mmaa } },
                               tiendas[{ id, nombre, zonal, cluster, unidades, var:{ ma, mmaa } }] }   (404 si no existe)  [Bench Tienda/Producto]

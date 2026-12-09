@@ -1801,7 +1801,7 @@ function renderMesAMes(d) {
 function renderRanking(d) {
   if (previo(d)) return;
   const x = d.data, m = st.medida.ranking, u = m === 'unidades';
-  const acc = `<div class="cump-acc">${segmento('data-medida', [['ranking|unidades', 'Unidades'], ['ranking|venta', 'Pesos']], 'ranking|' + m)}${segmento('data-cluster', [['', 'Todos'], ['A', 'A'], ['B', 'B'], ['C', 'C'], ['D', 'D']], st.cluster)}</div>`;
+  const acc = `<div class="cump-acc">${segmento('data-medida', [['ranking|unidades', 'Unidades'], ['ranking|venta', 'Pesos']], 'ranking|' + m)}${segmento('data-cluster', [['', 'Todos'], ['A', 'A'], ['B', 'B'], ['C', 'C'], ['D', 'D'], ['E', 'E']], st.cluster)}</div>`;
   const cols = [
     { k: 'nombre', t: 'Tienda', tipo: 'nombre', w: 'minmax(190px,1.8fr)' },
     { k: 'zonal', t: 'Zonal', tipo: 'txt', w: 'minmax(0,1.3fr)' },
@@ -1824,7 +1824,7 @@ function renderRanking(d) {
     <div class="nota">${x.tiendas.length} tiendas. Tocá un encabezado para ordenar. Semana: últimos 7 días contra los 7 anteriores (definición a confirmar).</div>
   </section>
   <section class="sec">${cabSec('rk2', '02 · CÓMO SE MUEVE CADA CLASE', INFO.catman)}
-    ${tabla('rk-clases', colsCl, clases, { orden: { col: 'venta', dir: -1 }, plano: true, titulo: 'Variación por clase' })}
+    ${x.clasesAviso ? `<div class="nota">${esc(x.clasesAviso)}</div>` : tabla('rk-clases', colsCl, clases, { orden: { col: 'venta', dir: -1 }, plano: true, titulo: 'Variación por clase' })}
   </section>`);
 }
 
