@@ -66,6 +66,9 @@
                               caidas[20], crecimiento[20] }   cada top: { nombre, unidades, unidadesAnt, dif, var } (02/12)   [Laboratorio]
      GET /api/categorias    → { meses[12], filas[{ nombre, unidades[12], venta[12], tot{ unidades, venta }, var{ unidades, venta }, hijos[clases] }], total }
                               incluye «NO CATEGORIZADO» como en el Power BI   [MDM + Categorias]
+                              API real (07/12): los 12 meses que terminan en «hasta», desde la memoria de unidad de
+                              negocio (src/memoria-udn.js, 24 meses); var = 12 meses contra los mismos 12 del año
+                              anterior; clase sin maestro = «(sin clase)»; 503 mientras se arma, 400 si pide más atrás.
      Definiciones a confirmar: «Semana» (#Week), recetas, qué es kiosco.
 
      GET /api/resumen   → tarjeta del FarmaPlus Data Hub. MISMA FORMA que el Gerencial, así el hub
