@@ -87,6 +87,9 @@
                           cerrado, origen Plex): tienen que coincidir con /api/kpis.
                           En la API real: guardado 5 min, nunca espera al DW (corta a los 4,5 s),
                           y si falla devuelve el último resumen bueno; sin ninguno, 500 { error }.
+                          API real (10/12, src/resumen.js): origen Plex y S/K prendido (la vista con la que abre);
+                          agrega cerrado (último día que muestra) y listo (la memoria ya tiene el último día cerrado)
+                          para el mail diario del hub, como el Gerencial.
    ===================================================================== */
 'use strict';
 const http = require('http');
