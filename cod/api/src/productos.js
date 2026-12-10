@@ -129,4 +129,116 @@ async function producto(q) {
   };
 }
 
-module.exports = { productos, producto };
+// Productos (10/12): GET /api/variaciones → top 20 de caidas y de crecimiento en unidades contra los
+// mismos dias del año anterior, y la variacion de cada farmacia. Todo de la memoria de productos (asi
+// las tablas y las farmacias cuadran entre si). Los productos que no estan en el maestro se juntan en
+// una fila «(sin descripción)», como en el Power BI. Sin S/K (son productos).
+const guardadasVar = [];
+async function variaciones(q) {
+  const { desde, hasta, sel } = await rango(q);
+  const ant = [D.correr(desde, 12), D.correr(hasta, 12)];
+  if (!mp.cubre(ant[0], ant[1])) throw errorUsuario(`El año anterior de este rango (${ant[0].slice(0, 7)}) queda fuera de los 24 meses guardados por producto. Elegí una fecha más reciente.`, 400);
+  const clave = JSON.stringify([desde, hasta, sel, mp.resumen().actualizada]);
+  let g = guardadasVar.find(x => x.clave === clave);
+  if (!g) {
+    const x = mp.porProducto([[desde, hasta], ant], sel);
+    const porSuc = new Map();   // codigo de farmacia -> [u, uAnt]
+    mp.recorrer([[desde, hasta], ant], sel, (p, b, i) => {
+      let s = porSuc.get(b.suc[i]);
+      if (!s) porSuc.set(b.suc[i], s = [0, 0]);
+      s[p] += b.u[i];
+    });
+    g = { clave, x, porSuc };
+    guardadasVar.unshift(g);
+    guardadasVar.length = Math.min(guardadasVar.length, 4);
+  }
+  const fila = (p, u, a) => ({ id: p ? p.id : null, descripcion: p ? p.descripcion : '', laboratorio: p ? p.laboratorio : '', clase: p ? p.clase : '',
+    unidades: D.redondear(u), unidadesAnt: D.redondear(a), dif: D.redondear(u - a), var: D.variacion(u, a) });
+  const filas = [];
+  let sdU = 0, sdA = 0;
+  const [u, a] = g.x.u;
+  for (let c = 0; c < u.length; c++) {
+    if (!u[c] && !a[c]) continue;
+    const p = mp.producto(c);
+    if (p.sinDescripcion) { sdU += u[c]; sdA += a[c]; continue; }
+    filas.push(fila(p, u[c], a[c]));
+  }
+  if (sdU || sdA) filas.push(Object.assign(fila(null, sdU, sdA), { sinDescripcion: true }));
+
+  const [nombres, z, info] = await Promise.all([
+    D.sinEsperar(ventas.sucursales(), new Map(), 'Farmacias'),
+    D.sinEsperar(ventas.zonales(), null, 'Zonales'),
+    D.sinEsperar(ventas.infoFarmacias(), new Map(), 'Info farmacias')]);
+  const tiendas = [];
+  for (const [cs, s] of g.porSuc) {
+    const id = mp.sucursalDe(cs), n = nombres.get(id), i = info.get(id) || {};
+    tiendas.push({ id, nombre: (n && String(n.nombre || '').trim()) || i.nombre || id, zonal: z ? ventas.zonalDe(z, id) : null,
+      unidades: D.redondear(s[0]), unidadesAnt: D.redondear(s[1]), dif: D.redondear(s[0] - s[1]), var: D.variacion(s[0], s[1]) });
+  }
+  tiendas.sort((x, y) => (x.var == null) - (y.var == null) || x.var - y.var);
+  return { desde, hasta,
+    caidas: filas.filter(f => f.dif < 0).sort((x, y) => x.dif - y.dif).slice(0, 20),
+    crecimiento: filas.filter(f => f.dif > 0).sort((x, y) => y.dif - x.dif).slice(0, 20),
+    tiendas };
+}
+
+// Laboratorio (10/12): GET /api/laboratorios → tops de caidas y de crecimiento por laboratorio (unidades
+// del rango contra los mismos dias del año anterior) y la tabla de todos los laboratorios con venta en
+// el rango: unidades, venta, var. contra el mes y el año anterior, var. de la venta contra el año
+// anterior y la serie de unidades de los 12 meses que terminan en «hasta» (el ultimo, hasta la fecha).
+// De la memoria de productos, agrupando por el laboratorio del maestro (sin maestro: «SIN LABORATORIO»).
+const guardadosLab = [];
+async function laboratorios(q) {
+  const { desde, hasta, sel } = await rango(q);
+  const ant = [D.correr(desde, 12), D.correr(hasta, 12)];
+  if (!mp.cubre(ant[0], ant[1])) throw errorUsuario(`El año anterior de este rango (${ant[0].slice(0, 7)}) queda fuera de los 24 meses guardados por producto. Elegí una fecha más reciente.`, 400);
+  const clave = JSON.stringify([desde, hasta, sel, mp.resumen().actualizada]);
+  const g = guardadosLab.find(x => x.clave === clave);
+  if (g) return g.r;
+
+  // Periodos: 0 rango, 1 mes anterior, 2 año anterior, 3..14 los 12 meses.
+  const meses = [];
+  for (let i = 11; i >= 0; i--) {
+    const ini = U.sumarMeses(hasta.slice(0, 8) + '01', -i), fin = U.finDeMes(ini);
+    meses.push([ini, fin > hasta ? hasta : fin]);
+  }
+  const periodos = [[desde, hasta], [D.correr(desde, 1), D.correr(hasta, 1)], ant, ...meses];
+  const usar = periodos.map(([a, b]) => mp.cubre(a, b));
+  const orden = periodos.map((p, i) => i).filter(i => usar[i]);
+  // Laboratorio de cada producto (por codigo de la memoria) -> indice de laboratorio; acumulados en
+  // arreglos fijos (son ~36 M de renglones en pre).
+  const labIdx = new Map(), labNom = [], np = mp.resumen().productos, labDe = new Uint16Array(np);
+  for (let c = 0; c < np; c++) {
+    const n = mp.producto(c).laboratorio;
+    let k = labIdx.get(n);
+    if (k === undefined) { labIdx.set(n, k = labNom.length); labNom.push(n); }
+    labDe[c] = k;
+  }
+  const u = periodos.map(() => new Float64Array(labNom.length)), v = periodos.map(() => new Float64Array(labNom.length));
+  mp.recorrer(orden.map(i => periodos[i]), sel, (pi, b, i) => {
+    const p = orden[pi], k = labDe[b.prod[i]];
+    u[p][k] += b.u[i];
+    if (p < 3) v[p][k] += b.v[i];
+  });
+  const vr = (a, b, p) => (usar[p] ? D.variacion(a, b) : null);
+  const labs = [], tops = [];
+  for (let k = 0; k < labNom.length; k++) {
+    const x = p => u[p][k], y = p => v[p][k];
+    if (x(0) || x(2)) {
+      tops.push({ nombre: labNom[k], unidades: D.redondear(x(0)), unidadesAnt: D.redondear(x(2)), dif: D.redondear(x(0) - x(2)), var: D.variacion(x(0), x(2)) });
+    }
+    if (!x(0) && !y(0)) continue;
+    labs.push({ nombre: labNom[k], unidades: D.redondear(x(0)), venta: D.redondear(y(0)),
+      var: { ma: vr(x(0), x(1), 1), mmaa: vr(x(0), x(2), 2), ventaMmaa: vr(y(0), y(2), 2) },
+      serie: meses.map((m, j) => D.redondear(x(3 + j))) });
+  }
+  labs.sort((a, b) => b.unidades - a.unidades);
+  const r = { desde, hasta, meses: meses.map(m => m[0].slice(0, 7)), laboratorios: labs,
+    caidas: tops.filter(f => f.dif < 0).sort((a, b) => a.dif - b.dif).slice(0, 20),
+    crecimiento: tops.filter(f => f.dif > 0).sort((a, b) => b.dif - a.dif).slice(0, 20) };
+  guardadosLab.unshift({ clave, r });
+  guardadosLab.length = Math.min(guardadosLab.length, 4);
+  return r;
+}
+
+module.exports = { productos, producto, variaciones, laboratorios };

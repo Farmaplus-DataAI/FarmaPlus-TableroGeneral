@@ -70,10 +70,18 @@
                               API real (03/12): solo farmacias con venta en el rango; datos de comercial.VW_Dim_Farmacia
                               (null = el maestro no lo tiene: tipo "Historica" sin tilde, piloto "No Piloto" o null) + memoria
                               de venta. sinKiosco=1 como en /api/kpis (solo unidades, regla de origen).
-     GET /api/variaciones   →{ caidas[20], crecimiento[20], tiendas[{ id, nombre, zonal, var, dif }] }
-                              cada producto: { descripcion, laboratorio, clase, unidades, unidadesAnt, dif, var, sinDescripcion? }   [Producto]
+     GET /api/variaciones   →{ caidas[20], crecimiento[20], tiendas[{ id, nombre, zonal, unidades, unidadesAnt, var, dif }] }
+                              cada producto: { id, descripcion, laboratorio, clase, unidades, unidadesAnt, dif, var, sinDescripcion? }   [Producto]
+                              API real (10/12): memoria de productos; unidades del rango contra los mismos dias del año
+                              anterior (sin S/K); los productos sin maestro juntos en una fila sinDescripcion (id null);
+                              tiendas ordenadas de la que mas cae a la que mas crece (var null al final); 400 si el año
+                              anterior queda fuera de los 24 meses.
      GET /api/laboratorios  → { meses[12], laboratorios[{ nombre, unidades, venta, var:{ ma, mmaa, ventaMmaa }, serie[12] }],
                               caidas[20], crecimiento[20] }   cada top: { nombre, unidades, unidadesAnt, dif, var } (02/12)   [Laboratorio]
+                              API real (10/12): memoria de productos agrupada por el laboratorio del maestro (sin
+                              maestro: «SIN LABORATORIO»); todos los laboratorios con venta en el rango; var en unidades
+                              (ma, mmaa) y en pesos (ventaMmaa); serie = unidades de los 12 meses que terminan en «hasta»;
+                              sin S/K; 400 si el año anterior queda fuera de los 24 meses.
      GET /api/categorias    → { meses[12], filas[{ nombre, unidades[12], venta[12], tot{ unidades, venta }, var{ unidades, venta }, hijos[clases] }], total }
                               incluye «NO CATEGORIZADO» como en el Power BI   [MDM + Categorias]
                               API real (07/12): los 12 meses que terminan en «hasta», desde la memoria de unidad de

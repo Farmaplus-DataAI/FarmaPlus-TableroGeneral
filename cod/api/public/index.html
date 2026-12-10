@@ -540,6 +540,12 @@ footer{margin-top:64px;padding-top:18px;border-top:1px solid var(--line);display
 /* ── Transiciones de página y de tema ── */
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.18s}
 html.vt-tema::view-transition-old(root),html.vt-tema::view-transition-new(root){animation-duration:.45s;animation-timing-function:ease}
+/* Productos → Buscador (10/12): la fila tocada se marca, la pantalla sale a la izquierda y el Buscador entra por la derecha */
+.ct-fila.yendo{background:var(--fila-n0);box-shadow:inset 3px 0 0 var(--c-u);transition:background .12s}
+html.vt-prod::view-transition-old(root){animation:vt-sale .32s cubic-bezier(.4,0,1,1) both}
+html.vt-prod::view-transition-new(root){animation:vt-entra .46s cubic-bezier(.16,1,.3,1) .06s both}
+@keyframes vt-sale{to{opacity:0;transform:translateX(-36px)}}
+@keyframes vt-entra{from{opacity:0;transform:translateX(48px)}}
 html.tema-fade,html.tema-fade *{transition:background-color .4s ease,color .4s ease,border-color .4s ease,box-shadow .4s ease!important}
 
 /* ── Celular (< 760 px) ──────────────────────────────── */
@@ -1271,7 +1277,7 @@ function revelar(raiz) {
     const el = en.target; rvObs.unobserve(el);
     el.classList.add('rv-on'); revelados.add(el.dataset.rv);
     if (el.dataset.rv === 'evo' && !sinMovimiento.matches) { chartAnim = true; renderChart(); }
-  }), { threshold: 0.12, rootMargin: '0px 0px -6% 0px' });
+  }), { threshold: 0, rootMargin: '0px 0px -12% 0px' });   // 0 y no 0,12 (10/12): una tabla muy alta (550 laboratorios) nunca llegaba a mostrar el 12 % y quedaba invisible
   els.forEach(el => {
     el.classList.add('rv');
     if (revelados.has(el.dataset.rv)) el.classList.add('rv-on'); else rvObs.observe(el);
@@ -1760,7 +1766,8 @@ function tabla(id, cols, filas, opt = {}) {
     const nom = hijos
       ? `<button type="button" class="ct-nom" data-nodo="${esc(clave)}" aria-expanded="${abierta}" style="--nivel:${nivel}">${CHEV}${txt}${extra}</button>`
       : `<span class="ct-nom hoja${opt.plano ? ' plano' : ''}" style="--nivel:${nivel}">${txt}${extra}</span>`;
-    html.push(`<div class="ct-g ct-fila ${opt.plano ? 'pl' : 'n' + nivel}${abierta ? ' abierta' : ''}${f._sub ? ' alta' : ''}${f._sel ? ' sel' : ''}${opt.fila ? ' elegible' : ''}" role="row" ${g}${opt.fila ? ' ' + opt.fila(f) : ''}>${nom}${cols.slice(1).map(c => celda(c, f)).join('')}</div>`);
+    const extraFila = opt.fila ? opt.fila(f) : '';
+    html.push(`<div class="ct-g ct-fila ${opt.plano ? 'pl' : 'n' + nivel}${abierta ? ' abierta' : ''}${f._sub ? ' alta' : ''}${f._sel ? ' sel' : ''}${extraFila ? ' elegible' : ''}" role="row" ${g}${extraFila ? ' ' + extraFila : ''}>${nom}${cols.slice(1).map(c => celda(c, f)).join('')}</div>`);
     if (abierta) ord(hijos).forEach(h => fila(h, nivel + 1));
   };
   ord(filas).forEach(f => fila(f, 0));
@@ -2010,6 +2017,24 @@ function renderBuscador(d) {
 }
 
 /* ── Productos (Producto): qué sube y qué cae contra el año anterior ── */
+// Productos y Laboratorio (10/12): tocar un producto abre su ficha en el Buscador; tocar un laboratorio
+// abre el Buscador filtrado por ese laboratorio. La fila se marca, la pantalla sale a la izquierda y el
+// Buscador entra por la derecha (sin soporte o con «reducir movimiento», cambio directo).
+function alBuscador(fila) {
+  const html = document.documentElement;
+  if (html.classList.contains('vt-prod')) return;   // ya va en camino
+  st.section = 'benchmark'; st.subs = Object.assign({}, st.subs, { benchmark: 'buscador' });
+  const cambiar = () => { st.hover = null; st.open = null; revelados.clear(); saveNav(); renderNav(); renderFiltros(); renderVista(); scrollTo(0, 0); };
+  if (CAPTURA || sinMovimiento.matches || !document.startViewTransition) return cambiar();
+  fila.classList.add('yendo'); html.classList.add('vt-prod');
+  setTimeout(() => {
+    const vt = document.startViewTransition(cambiar);
+    vt.ready.catch(() => {});
+    vt.finished.catch(() => {}).finally(() => html.classList.remove('vt-prod'));
+  }, 140);
+}
+const irLab = f => `data-ir-lab="${esc(f.nombre)}" title="Tocá para ver sus productos en el Buscador"`;
+const irProd = f => f._ir ? `data-ir-prod="${esc(f._ir)}" title="Tocá para ver la ficha en el Buscador"` : '';
 function renderProductos(d) {
   if (previo(d)) return;
   const x = d.data;
@@ -2017,16 +2042,16 @@ function renderProductos(d) {
     { k: 'descripcion', t: 'Producto', tipo: 'nombre', w: 'minmax(200px,2.4fr)' }, { k: 'unidades', t: 'Unidades', tipo: 'int' },
     { k: 'dif', t: 'Diferencia', tipo: 'dif' }, { k: 'var', t: 'Var. %', tipo: 'var' },
   ];
-  const filas = l => l.map((f, i) => Object.assign({ _clave: i, _sub: f.sinDescripcion ? 'Dato a corregir en el DW' : f.laboratorio, _vacio: '(sin descripción)', _tag: f.sinDescripcion ? '!' : null, _tagCls: 'k', _tagTit: 'Fila sin descripción: concentra una caída grande' }, f));
+  const filas = l => l.map((f, i) => Object.assign({ _clave: i, _ir: f.id, _sub: f.sinDescripcion ? 'Dato a corregir en el DW' : f.laboratorio, _vacio: '(sin descripción)', _tag: f.sinDescripcion ? '!' : null, _tagCls: 'k', _tagTit: 'Fila sin descripción: concentra una caída grande' }, f));
   const max = Math.max(1, ...x.tiendas.map(t => Math.abs(t.var)));
   const barras = x.tiendas.map(t => `<div class="dv-fila"><span class="dv-n" title="${esc(t.nombre)}">${esc(t.nombre)}</span>
       <span class="dv-b"><i class="${t.var >= 0 ? 'pos' : 'neg'}" style="${t.var >= 0 ? 'left:50%' : 'right:50%'};width:${Math.abs(t.var) / max * 50}%"></i></span>${varTxt(t.var)}</div>`).join('');
   pagina(d, `<section class="sec">${cabSec('pr1', '01 · VARIACIONES INTERANUALES POR PRODUCTO', INFO.productos)}
     <div class="tablas-2">
-      <div><div class="sub-tit neg">Top 20 de caídas</div>${tabla('pr-caidas', cols(), filas(x.caidas), { orden: { col: 'dif', dir: 1 }, plano: true, rv: 'pr-c', titulo: 'Top 20 de caídas', min: 560 })}</div>
-      <div><div class="sub-tit pos">Top 20 de crecimiento</div>${tabla('pr-crec', cols(), filas(x.crecimiento), { orden: { col: 'dif', dir: -1 }, plano: true, rv: 'pr-g', i: 1, titulo: 'Top 20 de crecimiento', min: 560 })}</div>
+      <div><div class="sub-tit neg">Top 20 de caídas</div>${tabla('pr-caidas', cols(), filas(x.caidas), { orden: { col: 'dif', dir: 1 }, plano: true, rv: 'pr-c', titulo: 'Top 20 de caídas', min: 560, fila: irProd })}</div>
+      <div><div class="sub-tit pos">Top 20 de crecimiento</div>${tabla('pr-crec', cols(), filas(x.crecimiento), { orden: { col: 'dif', dir: -1 }, plano: true, rv: 'pr-g', i: 1, titulo: 'Top 20 de crecimiento', min: 560, fila: irProd })}</div>
     </div>
-    <div class="nota">Unidades del rango contra los mismos días del año anterior. <span class="ct-tag k">!</span> fila sin descripción en el DW (en el Power BI concentra parte de la caída): se muestra para no esconder el problema.</div>
+    <div class="nota">Unidades del rango contra los mismos días del año anterior, con kiosco (son productos). Tocá un producto para ver su ficha en el Buscador. <span class="ct-tag k">!</span> fila sin descripción en el DW (en el Power BI concentra parte de la caída): se muestra para no esconder el problema.</div>
   </section>
   <section class="sec">${cabSec('pr2', '02 · VARIACIÓN CONTRA EL AÑO ANTERIOR POR FARMACIA', INFO.porFarmacia)}
     <div class="card dv" data-rv="pr-dv">${barras}</div>
@@ -2051,13 +2076,13 @@ function renderLaboratorio(d) {
   const filasTop = l => (l || []).map(f => Object.assign({ _clave: f.nombre, _vacio: 'SIN LABORATORIO' }, f));
   pagina(d, `<section class="sec">${cabSec('lb0', '01 · VARIACIONES INTERANUALES POR LABORATORIO', INFO.labTops)}
     <div class="tablas-2">
-      <div><div class="sub-tit neg">Top 20 de caídas</div>${tabla('lb-caidas', colsTop(), filasTop(x.caidas), { orden: { col: 'dif', dir: 1 }, plano: true, rv: 'lb-c', titulo: 'Top 20 de caídas por laboratorio', min: 520 })}</div>
-      <div><div class="sub-tit pos">Top 20 de crecimiento</div>${tabla('lb-crec', colsTop(), filasTop(x.crecimiento), { orden: { col: 'dif', dir: -1 }, plano: true, rv: 'lb-g', i: 1, titulo: 'Top 20 de crecimiento por laboratorio', min: 520 })}</div>
+      <div><div class="sub-tit neg">Top 20 de caídas</div>${tabla('lb-caidas', colsTop(), filasTop(x.caidas), { orden: { col: 'dif', dir: 1 }, plano: true, rv: 'lb-c', titulo: 'Top 20 de caídas por laboratorio', min: 520, fila: irLab })}</div>
+      <div><div class="sub-tit pos">Top 20 de crecimiento</div>${tabla('lb-crec', colsTop(), filasTop(x.crecimiento), { orden: { col: 'dif', dir: -1 }, plano: true, rv: 'lb-g', i: 1, titulo: 'Top 20 de crecimiento por laboratorio', min: 520, fila: irLab })}</div>
     </div>
-    <div class="nota">Unidades del rango contra los mismos días del año anterior.</div>
+    <div class="nota">Unidades del rango contra los mismos días del año anterior, con kiosco (son productos). Tocá un laboratorio para ver sus productos en el Buscador.</div>
   </section>
   <section class="sec">${cabSec('lb1', '02 · VENTAS POR LABORATORIO', INFO.laboratorio)}
-    ${tabla('lb', cols, x.laboratorios.map(l => Object.assign({ _clave: l.nombre }, l)), { orden: { col: 'unidades', dir: -1 }, plano: true, titulo: 'Ventas por laboratorio' })}
+    ${tabla('lb', cols, x.laboratorios.map(l => Object.assign({ _clave: l.nombre }, l)), { orden: { col: 'unidades', dir: -1 }, plano: true, titulo: 'Ventas por laboratorio', fila: irLab })}
     <div class="nota">La línea muestra las unidades de los últimos 12 meses (el último, hasta la fecha). Las columnas son del rango elegido en Fecha.</div>
   </section>`);
 }
@@ -2108,6 +2133,12 @@ const irA = fn => { st.hover = null; st.open = null; revelados.clear(); saveNav(
 document.addEventListener('click', e => {
   if (!e.target.closest('.info-w')) cerrarInfos();
   // Buscador (10/12): tocar una farmacia de la tabla filtra la curva; tocarla de nuevo saca el filtro.
+  const fp = e.target.closest('.ct-fila[data-ir-prod], .ct-fila[data-ir-lab]');
+  if (fp) {
+    if (fp.dataset.irProd) { st.prodSel = fp.dataset.irProd; st.prodTienda = ''; st.busq = ''; st.busqPor = 'producto'; st.prodLista = null; }
+    else { st.busq = fp.dataset.irLab; st.busqPor = 'laboratorio'; st.prodSel = null; st.prodLista = null; st.prodTienda = ''; }
+    alBuscador(fp); return;
+  }
   const ft = e.target.closest('.ct-fila[data-tienda]');
   if (ft) { st.prodTienda = st.prodTienda === ft.dataset.tienda ? '' : ft.dataset.tienda; renderVista(); return; }
   const b = e.target.closest('button, #velo'); if (!b) return;

@@ -326,12 +326,12 @@ function variaciones(q) {
   const k = kpis(q), sem = k.desde + k.hasta, U = k.metricas.unidades.valor;
   const filas = PRODUCTOS.map(p => {
     const u = unidadesProducto(p, U, sem), v = (rnd(hash('v' + p.id + sem))() - 0.5) * 0.8, ant = Math.round(u / (1 + v));
-    return { descripcion: p.descripcion, laboratorio: p.laboratorio, clase: p.clase, unidades: u, unidadesAnt: ant, dif: u - ant, var: pct(u, ant) };
+    return { id: p.id, descripcion: p.descripcion, laboratorio: p.laboratorio, clase: p.clase, unidades: u, unidadesAnt: ant, dif: u - ant, var: pct(u, ant) };
   });
   // Como en el Power BI: una fila sin descripción que concentra una caída grande (dato a corregir en el DW)
   const sd = Math.round(U * 0.02);
-  filas.push({ descripcion: '', laboratorio: '', clase: '', unidades: sd, unidadesAnt: sd * 3, dif: -sd * 2, var: pct(sd, sd * 3), sinDescripcion: true });
-  const ts = tiendasDe(q).map(t => { const r = rnd(hash('vt' + t.id + sem)), v = r1((r() - 0.62) * 30); return { id: t.id, nombre: t.nombre, zonal: t.zonal, var: v, dif: Math.round(U * pesoTienda(t) / 40 * v / 100) }; });
+  filas.push({ id: null, descripcion: '', laboratorio: '', clase: '', unidades: sd, unidadesAnt: sd * 3, dif: -sd * 2, var: pct(sd, sd * 3), sinDescripcion: true });
+  const ts = tiendasDe(q).map(t => { const r = rnd(hash('vt' + t.id + sem)), v = r1((r() - 0.62) * 30); const u = Math.round(U * pesoTienda(t) / 40), a = Math.round(u / (1 + v / 100)); return { id: t.id, nombre: t.nombre, zonal: t.zonal, unidades: u, unidadesAnt: a, var: v, dif: u - a }; });
   return { desde: k.desde, hasta: k.hasta,
     caidas: filas.filter(f => f.dif < 0).sort((a, b) => a.dif - b.dif).slice(0, 20),
     crecimiento: filas.filter(f => f.dif > 0).sort((a, b) => b.dif - a.dif).slice(0, 20),
