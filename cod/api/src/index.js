@@ -9,9 +9,11 @@ const recetas = require('./recetas');
 const { mensual } = require('./mensual');
 const { farmacias } = require('./farmacias');
 const memoriaUdn = require('./memoria-udn');
+const memoriaProd = require('./memoria-prod');
 const { categorias } = require('./categorias');
 const { benchmark } = require('./benchmark');
 const { resumen } = require('./resumen');
+const { productos, producto } = require('./productos');
 
 // Tablero General FarmaPlus (esqueleto 30/11/2026; Dashboard conectado 01/12/2026).
 // Misma base que el Tablero Gerencial: el front (public/) y la API en el mismo contenedor y
@@ -23,6 +25,7 @@ const { resumen } = require('./resumen');
 //   - /api/categorias (Categorias, 07/12), desde la memoria de unidad de negocio (memoria-udn.js)
 //   - /api/benchmark (Ranking de tiendas, 09/12), de las dos memorias
 //   - /api/resumen (tarjeta del Data Hub, 10/12), misma forma que el Gerencial (resumen.js)
+//   - /api/productos y /api/producto (Buscador, 10/12), desde la memoria de productos (memoria-prod.js)
 // El resto de las pantallas se van conectando al DW de a una. Mientras tanto, con MOCK=1 en el
 // .env responden con los datos inventados de dev/datos-mock.js (el pie del tablero lo avisa);
 // sin MOCK responden 503 con un aviso.
@@ -77,7 +80,8 @@ async function precalentar() {
     if (recetas.resumen().error) throw new Error(recetas.resumen().error);
     // Unidad de negocio (Categorias, 07/12) al final y sin esperarla: la primera carga tarda unos
     // minutos y no tiene que frenar al resto. Tiene su propio candado y sus propios errores en el log.
-    memoriaUdn.mantener(cerrado);
+    // Productos (10/12) despues de unidad de negocio, para no cargar al DW con las dos a la vez.
+    memoriaUdn.mantener(cerrado).then(() => memoriaProd.mantener(cerrado));
     reintentos = 0;
   } catch (e) {
     salud.fallo = Date.now();
@@ -143,6 +147,7 @@ app.get('/api/estado', (req, res) => {
     memoria: mem,
     recetas: recetas.resumen(),
     memoriaUdn: memoriaUdn.resumen(),
+    memoriaProd: memoriaProd.resumen(),
     // mock: 'parcial' = el Dashboard sale del DW y el resto de las pantallas de datos
     // inventados; el pie del tablero lo avisa.
     mock: mock ? 'parcial' : false
@@ -156,6 +161,8 @@ app.get('/api/farmacias', ruta(farmacias));
 app.get('/api/categorias', ruta(categorias));
 app.get('/api/benchmark', ruta(benchmark));
 app.get('/api/resumen', resumen);
+app.get('/api/productos', ruta(productos));
+app.get('/api/producto', ruta(producto));
 
 // Pantallas todavia sin consultas reales. A medida que se conecten al DW, cada ruta se
 // declara arriba de esta y deja de pasar por aca.
@@ -171,6 +178,7 @@ ventas.cargarDeDisco();
 memoria.cargarDeDisco();
 recetas.cargarDeDisco();
 memoriaUdn.cargarDeDisco();
+memoriaProd.cargarDeDisco();
 app.listen(PORT, '0.0.0.0', () => {
   console.log(`API del Tablero General escuchando en el puerto ${PORT} (${ENTORNO}, cada ${PRECALENTAR_MIN} min${mock ? ', pantallas sin conectar con datos inventados' : ''})`);
   precalentar();

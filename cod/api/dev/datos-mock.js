@@ -297,7 +297,13 @@ function producto(q) {
   const W = ts.reduce((s, t) => s + pesoTienda(t), 0) || 1, r = rnd(hash('p' + p.id + sem)), v = () => r1((r() - 0.5) * 30);
   const tiendas = ts.map(t => ({ id: t.id, nombre: t.nombre, zonal: t.zonal, cluster: t.cluster, unidades: Math.round(U * pesoTienda(t) / W * (0.7 + r() * 0.6)), var: { ma: v(), mmaa: v() } }));
   const unidades = tiendas.reduce((s, x) => s + x.unidades, 0);
-  return { desde: k.desde, hasta: k.hasta, producto: { id: p.id, descripcion: p.descripcion, laboratorio: p.laboratorio, clase: p.clase, unidades, venta: Math.round(unidades * p.precio), var: { ma: v(), mmaa: v() } }, tiendas };
+  // Curva por dia (10/12): reparte las unidades del producto como el diario del tablero; el año anterior, al azar.
+  const totDia = k.diario.reduce((s, d) => s + d.unidades, 0) || 1;
+  const tSel = q.get('tienda') && tiendas.find(t => t.id === q.get('tienda'));   // tienda=: la curva de esa farmacia
+  const base = q.get('tienda') ? (tSel ? tSel.unidades : 0) : unidades;
+  const serie = k.diario.map(d => { const u = Math.round(base * d.unidades / totDia), a = Math.round(u * (0.75 + r() * 0.4));
+    return { fecha: d.fecha, unidades: u, venta: Math.round(u * p.precio), unidadesAnt: a, ventaAnt: Math.round(a * p.precio * 0.7) }; });
+  return { desde: k.desde, hasta: k.hasta, producto: { id: p.id, descripcion: p.descripcion, laboratorio: p.laboratorio, clase: p.clase, unidades, venta: Math.round(unidades * p.precio), var: { ma: v(), mmaa: v() } }, tiendas, tienda: q.get('tienda') || null, serie };
 }
 
 /* ── /api/farmacias (Info Farmacias, 02/12): maestro de farmacias + venta del rango ── */

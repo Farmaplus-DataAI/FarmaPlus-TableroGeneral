@@ -58,6 +58,13 @@
      GET /api/productos&q=&por=laboratorio (opcional: busca solo en el laboratorio) →{ q, total, productos[{ id, descripcion, laboratorio, clase, unidades }] }   (top 20 por unidades)
      GET /api/producto&id=  → { producto{ id, descripcion, laboratorio, clase, unidades, venta, var:{ ma, mmaa } },
                               tiendas[{ id, nombre, zonal, cluster, unidades, var:{ ma, mmaa } }] }   (404 si no existe)  [Bench Tienda/Producto]
+                              API real (10/12): desde la memoria de productos (src/memoria-prod.js, por dia, 24 meses);
+                              rango y filtros del tablero; var = mismos dias del mes y del año anterior (null fuera de la
+                              memoria); producto + marca, unidad; tienda + venta; sin descripcion «(sin descripción)», sin
+                              laboratorio «SIN LABORATORIO»; 503 mientras se arma, 400 antes de los 24 meses.
+                              + serie[{ fecha, unidades, venta, unidadesAnt, ventaAnt }] (10/12): un renglon por dia del
+                              rango, contra el mismo dia del año anterior (null fuera de la memoria); el front agrupa por
+                              dia, semana o mes. tienda=<id>: la curva de esa farmacia sola (lo demas igual).
      GET /api/farmacias&sinKiosco=1 → { desde, hasta, sinKiosco, farmacias[{ id, nombre, zonal, cluster, tipo, origen, piloto,
                               unidades, venta, var:{ unidades, venta } }] }   (02/12; var% contra el año anterior)   [Info Farmacias]
                               API real (03/12): solo farmacias con venta en el rango; datos de comercial.VW_Dim_Farmacia

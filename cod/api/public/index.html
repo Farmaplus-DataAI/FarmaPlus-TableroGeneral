@@ -461,6 +461,26 @@ span.ct-th{cursor:default}
 .pi-s{font-size:11.5px;color:var(--ink4);grid-column:1}
 .pi-u{grid-column:2;grid-row:1/3;align-self:center;font-size:12.5px;font-weight:600;color:var(--ink2);white-space:nowrap}
 .bus-det{display:flex;flex-direction:column;gap:16px;min-width:0}
+.bus-curva{padding:16px 20px 14px}
+.cp-ley{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;margin-top:6px;font-size:12.5px;color:var(--ink2)}
+.cp-ley>span,.cp-tf>span{display:inline-flex;align-items:center;gap:6px}
+.cp-sq{width:10px;height:10px;border-radius:3px;background:var(--c-u);display:inline-block}
+.cp-ln{width:16px;height:0;border-top:2px dashed var(--ink3);display:inline-block}
+.cp-chip{border:1px solid var(--glass-edge);background:var(--seg);color:var(--ink);border-radius:999px;padding:3px 10px;font:inherit;font-size:12px;cursor:pointer}
+.cp-hov{fill:transparent}
+.cp-b{transition:opacity .15s,filter .15s}
+.bus-curva svg:has(.cp-g.on) .cp-g:not(.on) .cp-b{opacity:.4}
+.cp-g.on .cp-b{filter:brightness(1.18) drop-shadow(0 0 7px rgba(60,198,238,.6))}
+.cp-tip{position:absolute;z-index:30;min-width:190px;padding:10px 12px;border-radius:14px;pointer-events:none;
+  background:var(--glass-sheen),var(--glass-pop);-webkit-backdrop-filter:var(--glass-blur-pop);backdrop-filter:var(--glass-blur-pop);border:1px solid var(--glass-edge);box-shadow:var(--glass-spec),0 0 0 .5px var(--glass-hair),var(--pop-shadow);
+  font-size:12.5px;line-height:1.5;color:var(--ink2)}
+.cp-tip>b{display:block;color:var(--ink);font-weight:600;margin-bottom:4px}
+.cp-tf{display:flex;justify-content:space-between;gap:16px}
+.cp-tf b{color:var(--ink);font-weight:600}
+.ct-fila.elegible{cursor:pointer}
+.ct-fila.sel{background:var(--fila-n0);box-shadow:inset 3px 0 0 var(--c-u)}
+.bus-curva-cab{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px}
+.bus-curva .mm-svg{overflow:hidden}
 .bus-cab{padding:20px 24px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px 28px;align-items:center}
 .bus-cab b{display:block;font-size:20px;font-weight:600;letter-spacing:-.01em;margin-top:4px}
 .bus-kpis{display:flex;flex-wrap:wrap;gap:12px 26px}
@@ -844,7 +864,7 @@ const st = {
   sk: true, abiertos: new Set(), orden: { col: 'venta', dir: -1 },
   // Resto de las pantallas: datos por pantalla, orden de cada tabla y controles propios
   v: {}, ordenes: {}, medida: { ranking: 'unidades', categorias: 'venta' }, cluster: '',
-  busq: '', busqPor: 'producto', prodSel: null, prodLista: null, prodListaFirma: null,
+  busq: '', busqPor: 'producto', prodSel: null, prodLista: null, prodListaFirma: null, prodGran: 'dia', prodTienda: '',
 };
 if (!CAPTURA) {
   try { const nav = JSON.parse(localStorage.getItem('fp-tg-nav') || '{}'); if (nav.section) st.section = nav.section; if (nav.subs) st.subs = nav.subs; } catch (e) {}
@@ -1632,7 +1652,7 @@ const VISTAS = {
   'mes-a-mes': { ruta: '/api/mensual', render: renderMesAMes },
   ranking:     { ruta: '/api/benchmark', extra: () => ({ cluster: st.cluster }), render: renderRanking },
   farmacias:   { ruta: '/api/farmacias', extra: () => ({ sinKiosco: st.sk }), render: renderFarmacias },
-  buscador:    { ruta: '/api/producto', extra: () => ({ id: st.prodSel }), sin: () => !st.prodSel, render: renderBuscador },
+  buscador:    { ruta: '/api/producto', extra: () => ({ id: st.prodSel, tienda: st.prodTienda }), sin: () => !st.prodSel, render: renderBuscador },
   productos:   { ruta: '/api/variaciones', render: renderProductos },
   laboratorio: { ruta: '/api/laboratorios', render: renderLaboratorio },
   categorias:  { ruta: '/api/categorias', render: renderCategorias },
@@ -1740,7 +1760,7 @@ function tabla(id, cols, filas, opt = {}) {
     const nom = hijos
       ? `<button type="button" class="ct-nom" data-nodo="${esc(clave)}" aria-expanded="${abierta}" style="--nivel:${nivel}">${CHEV}${txt}${extra}</button>`
       : `<span class="ct-nom hoja${opt.plano ? ' plano' : ''}" style="--nivel:${nivel}">${txt}${extra}</span>`;
-    html.push(`<div class="ct-g ct-fila ${opt.plano ? 'pl' : 'n' + nivel}${abierta ? ' abierta' : ''}${f._sub ? ' alta' : ''}" role="row" ${g}>${nom}${cols.slice(1).map(c => celda(c, f)).join('')}</div>`);
+    html.push(`<div class="ct-g ct-fila ${opt.plano ? 'pl' : 'n' + nivel}${abierta ? ' abierta' : ''}${f._sub ? ' alta' : ''}${f._sel ? ' sel' : ''}${opt.fila ? ' elegible' : ''}" role="row" ${g}${opt.fila ? ' ' + opt.fila(f) : ''}>${nom}${cols.slice(1).map(c => celda(c, f)).join('')}</div>`);
     if (abierta) ord(hijos).forEach(h => fila(h, nivel + 1));
   };
   ord(filas).forEach(f => fila(f, 0));
@@ -1882,6 +1902,83 @@ function pintarListaProd() {
     : l.productos.map(p => `<button type="button" class="prod-item${p.id === st.prodSel ? ' on' : ''}" data-prod="${esc(p.id)}">
         <span class="pi-d">${esc(p.descripcion)}</span><span class="pi-s">${st.busqPor === 'laboratorio' ? `<b>${esc(p.laboratorio)}</b>` : esc(p.laboratorio)} · ${esc(p.clase)}</span><span class="pi-u">${fmtInt(p.unidades)} un.</span></button>`).join('');
 }
+/* Curva del producto (10/12): unidades por día, semana o mes del rango contra el año anterior.
+   La API manda un renglón por día (serie); acá se agrupa. Semana = de domingo a sábado, como el evolutivo. */
+let curvaGrupos = [];
+function curvaProd(serie, tiendaNombre) {
+  if (!serie || !serie.length) return '';
+  const gran = st.prodGran, grupos = [];
+  curvaGrupos = grupos;
+  for (const r of serie) {
+    const f = aFecha(r.fecha);
+    let clave, etiqueta;
+    if (gran === 'mes') { clave = r.fecha.slice(0, 7); etiqueta = mesCorto(clave); }
+    else if (gran === 'semana') { const ini = new Date(f); ini.setDate(f.getDate() - f.getDay()); clave = ini.toDateString(); etiqueta = `${ini.getDate()}/${ini.getMonth() + 1}`; }
+    else { clave = r.fecha; etiqueta = `${f.getDate()}/${f.getMonth() + 1}`; }
+    let g = grupos[grupos.length - 1];
+    if (!g || g.clave !== clave) grupos.push(g = { clave, etiqueta, desde: r.fecha, hasta: r.fecha, u: 0, v: 0, ua: null, dias: 0 });
+    g.hasta = r.fecha; g.dias++; g.u += r.unidades || 0; g.v += r.venta || 0;
+    if (r.unidadesAnt != null) g.ua = (g.ua || 0) + r.unidadesAnt;
+  }
+  const n = grupos.length, W = 900, H = 230, L = 52, R = 8, top = 16, bot = 30, cw = (W - L - R) / n;
+  const max = niceMax(Math.max(1, ...grupos.map(g => Math.max(g.u, g.ua || 0))) * 1.06);
+  const y = v => H - bot - v / max * (H - top - bot), xc = i => L + cw * (i + 0.5);
+  const rgba = (hex, a) => { const x = parseInt(hex.slice(1), 16); return `rgba(${x >> 16},${(x >> 8) & 255},${x & 255},${a})`; };
+  let svg = `<defs><linearGradient id="cp-u" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${COL.u}"/><stop offset="1" stop-color="${rgba(COL.u, .55)}"/></linearGradient></defs>`;
+  [0, max / 2, max].forEach((v, k) => {
+    svg += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="${k ? COL.grid : COL.base}"/>`;
+    svg += `<text x="${L - 8}" y="${y(v) + 4}" text-anchor="end" font-size="11" font-family="${MONO}" fill="${COL.ink3}">${esc(v >= 1e4 ? fmtInt(v / 1000) + ' mil' : fmtInt(v))}</text>`;
+  });
+  const bw = Math.max(Math.min(cw * 0.6, 34), 1.2), paso = Math.ceil(42 / cw);
+  grupos.forEach((g, i) => {
+    svg += `<g class="cp-g" data-cpi="${i}"><rect class="cp-hov" x="${L + cw * i}" y="${top}" width="${cw}" height="${H - top - bot}" rx="${Math.min(8, cw / 3)}"/>`;
+    svg += `<rect class="cp-b" x="${xc(i) - bw / 2}" y="${y(g.u)}" width="${bw}" height="${H - bot - y(g.u)}" rx="${Math.min(5, bw / 3)}" fill="url(#cp-u)"/></g>`;
+    if (i % paso === 0 || i === n - 1) svg += `<text x="${xc(i)}" y="${H - 10}" text-anchor="middle" font-size="11" font-family="${MONO}" fill="${COL.ink3}">${esc(g.etiqueta)}</text>`;
+  });
+  const conAnt = grupos.filter(g => g.ua != null);
+  if (conAnt.length > 1) {
+    const pts = grupos.map((g, i) => g.ua == null ? null : `${xc(i).toFixed(1)},${y(g.ua).toFixed(1)}`);
+    let d = '', abierto = false;
+    pts.forEach(p => { if (p) { d += (abierto ? 'L' : 'M') + p; abierto = true; } else abierto = false; });
+    svg += `<path d="${d}" fill="none" stroke="${COL.ink3}" stroke-width="1.8" stroke-dasharray="5 4" stroke-linejoin="round" pointer-events="none"/>`;
+  } else if (conAnt.length === 1) {
+    const i = grupos.indexOf(conAnt[0]);
+    svg += `<line x1="${xc(i) - bw / 2 - 6}" x2="${xc(i) + bw / 2 + 6}" y1="${y(conAnt[0].ua)}" y2="${y(conAnt[0].ua)}" stroke="${COL.ink3}" stroke-width="1.8" stroke-dasharray="5 4"/>`;
+  }
+  const opciones = segmento('data-gran', [['dia', 'Día'], ['semana', 'Semana'], ['mes', 'Mes']], gran);
+  const ley = `<span class="cp-ley"><span><i class="cp-sq"></i>Unidades</span><span><i class="cp-ln"></i>Año anterior</span>${tiendaNombre ? `<button type="button" class="cp-chip" data-tienda-fuera title="Volver al total">${esc(tiendaNombre)} ✕</button>` : ''}</span>`;
+  return `<div class="card bus-curva" data-rv="bus-cv">
+      <div class="bus-curva-cab"><div><span class="lbl">Unidades por ${gran === 'dia' ? 'día' : gran}${tiendaNombre ? '' : ' · todas las farmacias'}</span>${ley}</div>${opciones}</div>
+      <div class="cp-tip" hidden></div>
+      <svg class="mm-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Unidades del producto por ${gran === 'dia' ? 'día' : gran} contra el año anterior">${svg}</svg>
+      <div class="nota">${conAnt.length ? '' : 'El año anterior cae fuera de los 24 meses guardados. '}${gran === 'dia' ? '' : `${gran === 'mes' ? 'El primer y el último mes' : 'La primera y la última semana'} pueden estar incompletos. `}Pasá el mouse (o tocá) una barra para ver los valores.</div>
+    </div>`;
+}
+// Tooltip de la curva (10/12): mismo vidrio que las ayudas del tablero; sigue a la barra.
+function tipCurva(e) {
+  const g = e.target.closest && e.target.closest('.bus-curva .cp-g');
+  document.querySelectorAll('.bus-curva .cp-g.on').forEach(x => { if (x !== g) x.classList.remove('on'); });
+  const card = (g || e.target).closest && (g || e.target).closest('.bus-curva');
+  const tip = document.querySelector('.bus-curva .cp-tip');
+  if (!g || !tip) { if (tip) tip.hidden = true; return; }
+  g.classList.add('on');
+  const x = curvaGrupos[Number(g.dataset.cpi)]; if (!x) return;
+  const rango = x.desde === x.hasta ? fmtFecha(x.desde) : `${fmtFecha(x.desde)} al ${fmtFecha(x.hasta)}`;
+  const vr = x.ua ? (x.u / x.ua - 1) * 100 : null;
+  tip.innerHTML = `<b>${esc(rango)}</b>
+    <div class="cp-tf"><span><i class="cp-sq"></i>Unidades</span><b>${fmtInt(x.u)}</b></div>
+    <div class="cp-tf"><span><i class="cp-ln"></i>Año anterior</span><b>${x.ua == null ? '—' : fmtInt(x.ua)}</b></div>
+    <div class="cp-tf"><span>Variación</span>${varTxt(vr)}</div>
+    <div class="cp-tf"><span>$ Neta</span><b>${fmtPesosC(x.v)}</b></div>`;
+  tip.hidden = false;
+  const rc = card.getBoundingClientRect(), rb = g.getBoundingClientRect(), tw = tip.offsetWidth, th = tip.offsetHeight;
+  let left = rb.left + rb.width / 2 - rc.left + 14;
+  if (left + tw > rc.width - 8) left = rb.left + rb.width / 2 - rc.left - tw - 14;
+  tip.style.left = Math.max(8, left) + 'px';
+  tip.style.top = Math.max(8, rb.top - rc.top + rb.height / 2 - th / 2) + 'px';
+}
+document.addEventListener('pointermove', tipCurva);
+document.addEventListener('pointerdown', tipCurva);
 function renderBuscador(d) {
   if (st.opciones && st.prodListaFirma !== firmaBusq()) buscarProd();
   const porLab = st.busqPor === 'laboratorio';
@@ -1898,7 +1995,9 @@ function renderBuscador(d) {
       <div class="card bus-cab" data-rv="bus-c"><div><span class="lbl">${esc(p.laboratorio)} · ${esc(p.clase)}</span><b>${esc(p.descripcion)}</b></div>
         <div class="bus-kpis"><div><span class="lbl">Unidades</span><b>${fmtInt(p.unidades)}</b></div><div><span class="lbl">$ Neta</span><b>${fmtPesosC(p.venta)}</b></div>
         <div><span class="lbl">Mes ant.</span>${varGrande(p.var.ma)}</div><div><span class="lbl">Año ant.</span>${varGrande(p.var.mmaa)}</div></div></div>
-      ${tabla('bus-tiendas', cols, d.data.tiendas.map(t => Object.assign({ _clave: t.id, _tag: t.cluster, _tagTit: 'Cluster ' + t.cluster }, t)), { orden: { col: 'unidades', dir: -1 }, plano: true, rv: 'bus-t', titulo: 'Unidades por tienda', total: { _nombre: 'Total', unidades: p.unidades } })}
+      ${curvaProd(d.data.serie, st.prodTienda && (d.data.tiendas.find(t => t.id === st.prodTienda) || { nombre: st.prodTienda }).nombre)}
+      ${tabla('bus-tiendas', cols, d.data.tiendas.map(t => Object.assign({ _clave: t.id, _tag: t.cluster, _tagTit: 'Cluster ' + t.cluster, _sel: t.id === st.prodTienda }, t)), { orden: { col: 'unidades', dir: -1 }, plano: true, rv: 'bus-t', titulo: 'Unidades por tienda', total: { _nombre: 'Total', unidades: p.unidades }, fila: f => `data-tienda="${esc(f.id)}" title="Tocá para ver la curva de esta farmacia"` })}
+      <div class="nota">Tocá una farmacia para ver su curva; tocala de nuevo para volver al total.</div>
     </div>`;
   }
   const lista = `<div class="card bus-lista" data-rv="bus-l">
@@ -2008,6 +2107,9 @@ const irA = fn => { st.hover = null; st.open = null; revelados.clear(); saveNav(
 
 document.addEventListener('click', e => {
   if (!e.target.closest('.info-w')) cerrarInfos();
+  // Buscador (10/12): tocar una farmacia de la tabla filtra la curva; tocarla de nuevo saca el filtro.
+  const ft = e.target.closest('.ct-fila[data-tienda]');
+  if (ft) { st.prodTienda = st.prodTienda === ft.dataset.tienda ? '' : ft.dataset.tienda; renderVista(); return; }
   const b = e.target.closest('button, #velo'); if (!b) return;
   const ds = b.dataset;
   if (b.id === 'velo') return cerrarPop();
@@ -2060,8 +2162,10 @@ document.addEventListener('click', e => {
   if (ds.tord) { const [t, col] = ds.tord.split('|'), o = st.ordenes[t]; st.ordenes[t] = { col, dir: o && o.col === col ? -o.dir : -1 }; renderVista(); return; }
   if (ds.medida) { const [vista, m] = ds.medida.split('|'); st.medida[vista] = m; renderVista(); return; }
   if (ds.cluster != null) { st.cluster = ds.cluster; renderVista(); return; }
+  if (ds.gran) { st.prodGran = ds.gran; renderVista(); return; }
+  if (ds.tiendaFuera != null) { st.prodTienda = ''; renderVista(); return; }
   if (ds.buscarPor) { if (st.busqPor !== ds.buscarPor) { st.busqPor = ds.buscarPor; st.prodLista = null; } renderVista(); return; }
-  if (ds.prod) { st.prodSel = ds.prod; renderVista(); return; }
+  if (ds.prod) { if (st.prodSel !== ds.prod) st.prodTienda = ''; st.prodSel = ds.prod; renderVista(); return; }
   if (ds.orden) { const c = ds.orden; st.orden = { col: c, dir: st.orden.col === c ? -st.orden.dir : -1 }; renderCumplimiento(); return; }
   if (ds.arbol) { abrirArbol(ds.arbol); renderCumplimiento(); return; }
 });
