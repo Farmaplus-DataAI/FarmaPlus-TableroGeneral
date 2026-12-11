@@ -1,7 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const { getPool, sql } = require('./db');
-const { MAESTRO, base } = require('./fuentes');
+const { MAESTRO, KIOSCO, base } = require('./fuentes');
 const { util: U } = require('./ventas');
 
 // Memoria de unidad de negocio (07/12/2026), para Categorias. Copiada de la del Tablero Gerencial
@@ -231,7 +231,36 @@ function porClase(periodos, sel) {
   return { clases: dic.clase.slice(), u, v };
 }
 
+// Por farmacia y clase (10/12, Cumplimiento): un periodo [d0, d1]. sinKiosco: saca las UNIDADES de
+// KIOSCO.udn en los origenes de la regla (como la memoria de totales). Devuelve { clases, sucursales,
+// u, v } con u y v = Float64Array(sucursales x clases) (indice s * clases.length + c), o null si la
+// memoria no cubre el periodo.
+function porSucursalYClase([a, z], sel, sinKiosco) {
+  if (!cubre(a, z)) return null;
+  const mOrig = mascara('orig', sel.origen), mSuc = mascara('suc', sel.sucursal), mCanal = mascara('canal', sel.canal);
+  const nc = dic.clase.length, ns = dic.suc.length;
+  const kClase = new Uint8Array(nc), kOrig = new Uint8Array(dic.orig.length);
+  if (sinKiosco) {
+    dic.clase.forEach((t, c) => { if (t.split('|')[0] === KIOSCO.udn) kClase[c] = 1; });
+    dic.orig.forEach((t, o) => { if (KIOSCO.origenes.includes(t)) kOrig[o] = 1; });
+  }
+  const u = new Float64Array(ns * nc), v = new Float64Array(ns * nc);
+  for (const [mes, b] of meses) {
+    const t = tramo(mes, a, z);
+    if (!t) continue;
+    for (let i = 0; i < b.n; i++) {
+      const d = b.dia[i];
+      if (d < t[0] || d > t[1]) continue;
+      if ((mSuc && !mSuc[b.suc[i]]) || (mOrig && !mOrig[b.orig[i]]) || (mCanal && !mCanal[b.canal[i]])) continue;
+      const k = b.suc[i] * nc + b.clase[i];
+      if (!(kClase[b.clase[i]] && kOrig[b.orig[i]])) u[k] += b.u[i];
+      v[k] += b.v[i];
+    }
+  }
+  return { clases: dic.clase.slice(), sucursales: dic.suc.slice(), u, v };
+}
+
 const lista = () => estado.lista;
 const resumen = () => ({ ...estado, prendida: PRENDIDA, maestro: MAESTRO.nombre, renglones: renglones(), mb: Math.round(bytes() / 1048576) });
 
-module.exports = { cargarDeDisco, mantener, cubre, porClase, lista, resumen, SIN_UDN };
+module.exports = { cargarDeDisco, mantener, cubre, porClase, porSucursalYClase, lista, resumen, SIN_UDN };

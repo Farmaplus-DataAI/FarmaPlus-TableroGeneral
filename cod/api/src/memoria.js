@@ -47,9 +47,37 @@ const codigo = (k, v) => {
 };
 
 // ── Consulta al DW ─────────────────────────────────────────────────────────
-async function leerRango(d0, d1) {
+// Lista de productos de kiosco (10/12): se lee UNA vez por carga o refresco y se pasa a cada mes como
+// tabla de numeros, en vez de cruzar el maestro en cada mes. Medido en pre con diag/velocidad-memoria.js
+// (nov-2026): 17,0 s -> 1,8 s por mes, mismas 4.345 filas y mismos valores; carga completa ~13 min ->
+// ~1,4 min. null si no se pudo leer: entonces cada mes cruza el maestro como antes.
+async function listaKiosco() {
+  try {
+    const mc = MAESTRO.columnas;
+    const r = await (await getPool()).request().input('kiosco', sql.NVarChar(100), KIOSCO.udn).query(`
+      SELECT DISTINCT CAST(${mc.producto} AS bigint) AS producto FROM ${MAESTRO.nombre}
+      WHERE ${mc.udn} = @kiosco AND ${mc.producto} IS NOT NULL`);
+    return r.recordset.map(x => String(x.producto)).filter(x => /^-?\d+$/.test(x));   // solo numeros: van dentro del SQL
+  } catch (e) {
+    console.error('Memoria: no se pudo leer la lista de kiosco, se cruza el maestro en cada mes:', e.message);
+    return null;
+  }
+}
+// Lista como tabla, de a 1000 por VALUES (limite del constructor de filas).
+function tablaDeNumeros(ids) {
+  if (!ids.length) return '(SELECT CAST(NULL AS bigint) AS producto WHERE 1 = 0)';
+  const partes = [];
+  for (let i = 0; i < ids.length; i += 1000) partes.push(`SELECT producto FROM (VALUES ${ids.slice(i, i + 1000).map(x => `(${x})`).join(',')}) v(producto)`);
+  return `(${partes.join(' UNION ALL ')})`;
+}
+async function leerRango(d0, d1, kiosco) {
+  if (kiosco === undefined) kiosco = await listaKiosco();
   const pool = await getPool();
   const mc = MAESTRO.columnas;
+  const cruce = kiosco
+    ? tablaDeNumeros(kiosco)
+    // Sin lista: solo los productos de kiosco (~1.300) del maestro, en cada mes (mas lento).
+    : `(SELECT DISTINCT CAST(${mc.producto} AS bigint) AS producto FROM ${MAESTRO.nombre} WHERE ${mc.udn} = @kiosco)`;
   const r = await pool.request()
     .input('m0', sql.VarChar(8), d0.replace(/-/g, ''))
     .input('m1', sql.VarChar(8), U.sumarDias(d1, 1).replace(/-/g, ''))
@@ -63,9 +91,7 @@ async function leerRango(d0, d1) {
       FROM (
         ${base([['m0', 'm1']], [['producto', 'Producto', 'bigint']])}
       ) b
-      -- Solo los productos de kiosco (~1.300): cruce chico, no toda la tabla del maestro.
-      LEFT JOIN (SELECT DISTINCT CAST(${mc.producto} AS bigint) AS producto FROM ${MAESTRO.nombre}
-                 WHERE ${mc.udn} = @kiosco) k ON k.producto = b.Producto
+      LEFT JOIN ${cruce} k ON k.producto = b.Producto
       GROUP BY b.Fecha, b.Sucursal, b.Origen, ISNULL(b.Canal, '')
       OPTION (RECOMPILE)
     `);
@@ -105,11 +131,12 @@ const filas = () => { let n = 0; for (const f of dias.values()) n += f.length; r
 // ── Mantenimiento ──────────────────────────────────────────────────────────
 async function releer(d0, d1, avisar) {
   const nuevo = new Map();
+  const kiosco = await listaKiosco();   // una vez para todos los meses
   for (let m = d0; m <= d1; m = U.sumarMeses(m.slice(0, 8) + '01', 1)) {
     const fin = U.finDeMes(m) < d1 ? U.finDeMes(m) : d1;
     estado.progreso = m.slice(0, 7);
     const t = Date.now();
-    for (const [d, f] of await leerRango(m, fin)) nuevo.set(d, f);
+    for (const [d, f] of await leerRango(m, fin, kiosco)) nuevo.set(d, f);
     if (avisar) console.log(`Memoria: ${m.slice(0, 7)} cargado en ${((Date.now() - t) / 1000).toFixed(1)} s`);
   }
   return nuevo;

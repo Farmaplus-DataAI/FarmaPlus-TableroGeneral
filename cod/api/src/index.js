@@ -14,6 +14,8 @@ const { categorias } = require('./categorias');
 const { benchmark } = require('./benchmark');
 const { resumen } = require('./resumen');
 const { productos, producto, variaciones, laboratorios } = require('./productos');
+const objetivos = require('./objetivos');
+const { cumplimiento } = require('./cumplimiento');
 
 // Tablero General FarmaPlus (esqueleto 30/11/2026; Dashboard conectado 01/12/2026).
 // Misma base que el Tablero Gerencial: el front (public/) y la API en el mismo contenedor y
@@ -27,6 +29,8 @@ const { productos, producto, variaciones, laboratorios } = require('./productos'
 //   - /api/resumen (tarjeta del Data Hub, 10/12), misma forma que el Gerencial (resumen.js)
 //   - /api/productos y /api/producto (Buscador, 10/12) y /api/variaciones (Productos) y /api/laboratorios (Laboratorio), 10/12, desde la
 //     memoria de productos (memoria-prod.js)
+//   - /api/cumplimiento (Cumplimiento, 10/12): memoria de unidad de negocio contra el archivo de
+//     objetivos (objetivos.js; equivalencia de clases agrupadas una vez por dia, de fondo)
 // El resto de las pantallas se van conectando al DW de a una. Mientras tanto, con MOCK=1 en el
 // .env responden con los datos inventados de dev/datos-mock.js (el pie del tablero lo avisa);
 // sin MOCK responden 503 con un aviso.
@@ -82,7 +86,8 @@ async function precalentar() {
     // Unidad de negocio (Categorias, 07/12) al final y sin esperarla: la primera carga tarda unos
     // minutos y no tiene que frenar al resto. Tiene su propio candado y sus propios errores en el log.
     // Productos (10/12) despues de unidad de negocio, para no cargar al DW con las dos a la vez.
-    memoriaUdn.mantener(cerrado).then(() => memoriaProd.mantener(cerrado));
+    // Clases agrupadas (Cumplimiento, 10/12) al final: una consulta lenta, una vez por dia.
+    memoriaUdn.mantener(cerrado).then(() => memoriaProd.mantener(cerrado)).then(() => objetivos.mantener());
     reintentos = 0;
   } catch (e) {
     salud.fallo = Date.now();
@@ -166,6 +171,7 @@ app.get('/api/productos', ruta(productos));
 app.get('/api/producto', ruta(producto));
 app.get('/api/variaciones', ruta(variaciones));
 app.get('/api/laboratorios', ruta(laboratorios));
+app.get('/api/cumplimiento', ruta(cumplimiento));
 
 // Pantallas todavia sin consultas reales. A medida que se conecten al DW, cada ruta se
 // declara arriba de esta y deja de pasar por aca.
@@ -182,6 +188,7 @@ memoria.cargarDeDisco();
 recetas.cargarDeDisco();
 memoriaUdn.cargarDeDisco();
 memoriaProd.cargarDeDisco();
+objetivos.cargarDeDisco();
 app.listen(PORT, '0.0.0.0', () => {
   console.log(`API del Tablero General escuchando en el puerto ${PORT} (${ENTORNO}, cada ${PRECALENTAR_MIN} min${mock ? ', pantallas sin conectar con datos inventados' : ''})`);
   precalentar();

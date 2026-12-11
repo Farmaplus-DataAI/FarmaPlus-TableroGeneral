@@ -27,4 +27,16 @@ function getPool() {
   return poolPromise;
 }
 
-module.exports = { getPool, sql };
+// Pool aparte con limite largo (10/12), para consultas lentas que corren de fondo (la equivalencia de
+// clases agrupadas tarda ~75 s en el maestro Prep). Las del tablero siguen con el limite comun.
+let largoPromise = null;
+function getPoolLargo() {
+  if (!largoPromise) {
+    const pool = new sql.ConnectionPool({ ...config, requestTimeout: 300000, pool: { max: 2, min: 0, idleTimeoutMillis: 30000 } });
+    pool.on('error', e => { console.error('Conexion al DW (pool largo):', e.message); largoPromise = null; });
+    largoPromise = pool.connect().catch(e => { largoPromise = null; throw e; });
+  }
+  return largoPromise;
+}
+
+module.exports = { getPool, getPoolLargo, sql };

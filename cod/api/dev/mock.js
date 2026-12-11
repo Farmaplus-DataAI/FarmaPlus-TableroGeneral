@@ -42,7 +42,12 @@
            zonal: + tiendas (cantidad) · tienda: + id, cluster · clase: + kiosco (true si sale con S/K)
          La variación de un nodo compara SOLO lo que tiene meta (ej. Alimentos y Bebidas no tiene meta
          en unidades). sinKiosco=1 saca Alimentos y Bebidas SOLO de las unidades (01/12). responsable = zonal.
-         Meta 1 = Ppto, Meta 2 = Meta 2, Meta 3 = Acel 1 (Excel de objetivos en SharePoint, pendiente).
+         Meta 1 = Ppto, Meta 2 = Meta 2, Meta 3 = Acel 1 (Excel de objetivos en SharePoint).
+         API real (10/12): src/cumplimiento.js. Real de la memoria de unidad de negocio (24 meses); metas del
+         archivo datos/objetivos.json.gz (dev/convertir-objetivos.py). Las clases son las agrupadas de gold
+         (J0101 ETICOS... J611 VARIOS; J01033 dentro de J0104; OTX en ETICOS hasta oct 2026). Sin meta por
+         clase (antes de 2026 y algunas farmacias) la tienda compara todo su real contra su meta y sus lineas
+         quedan en null. + objetivos{ archivo, generado, hasta }. 400 antes de los 24 meses; 503 sin archivo.
 
      Resto de las pantallas (prototipos 24/11; todas aceptan los mismos filtros que /api/kpis):
      GET /api/mensual       → { anio, hasta, meses[{ mes:'AAAA-MM', venta, unidadesSK, tickets, recetas }], ytd{ venta, unidadesSK, tickets, recetas } }

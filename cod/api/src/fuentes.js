@@ -145,6 +145,15 @@ const MAESTROS = {
 };
 const MAESTRO = MAESTROS[process.env.MAESTRO] || MAESTROS.mdp;
 
+// Clase agrupada (10/12), para Cumplimiento: el presupuesto viene por clase agrupada de gold
+// (J0101, J111 Resto Farma, J2111 Perfumeria...). Se lee la equivalencia unidad|clase del maestro
+// (los mismos nombres que guarda la memoria de unidad de negocio) -> ID_Clase_Agrupada, con la
+// cantidad de productos (cuando una clase cae en dos agrupadas, gana la de mas productos).
+const CLASE_AGRUPADA = {
+  nombre: 'DW.VW_TR_MaestroProductos_Prep',
+  columnas: { udn: 'Unidad_de_Negocio', clase: 'Clase', id: 'ID_Clase_Agrupada' }
+};
+
 // Zonal de cada farmacia (06/11): un renglon por farmacia (169). ID_Zonal + Responsable (el
 // nombre de la zonal; "Sin asignar" es una zonal mas). Se une a la venta por ID_Farmacia.
 const ZONAL = {
@@ -192,4 +201,4 @@ const FARMACIA_INFO = {
 // con kiosco.
 const KIOSCO = { udn: 'ALIMENTOS Y BEBIDAS', origenes: ['Plex'] };
 
-module.exports = { FUENTES, DIMENSION, ZONAL, MAESTRO, MAESTROS, VISTA_LIDER, RECETAS, MAESTRO_EXTRA, CLUSTER, FARMACIA_INFO, KIOSCO, EXCLUIDAS, fuera, base, FILTROS, AGREGADOS };
+module.exports = { FUENTES, DIMENSION, ZONAL, MAESTRO, MAESTROS, CLASE_AGRUPADA, VISTA_LIDER, RECETAS, MAESTRO_EXTRA, CLUSTER, FARMACIA_INFO, KIOSCO, EXCLUIDAS, fuera, base, FILTROS, AGREGADOS };
