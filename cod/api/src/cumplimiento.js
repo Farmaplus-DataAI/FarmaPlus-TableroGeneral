@@ -15,6 +15,10 @@ const U = ventas.util;
 // - Antes de 2026 (y en 2026 las farmacias que no la tienen abierta) la meta es solo por farmacia:
 //   la tienda compara todo su real contra esa meta; sus lineas y clases quedan sin meta («—»).
 // - Un nodo compara SOLO lo que tiene meta (zonal y total suman las tiendas con meta).
+// - Mes por mes (21/12): para cada meta, la venta de un mes cuenta solo si ese mes la tienda (y la
+//   clase) tiene esa meta. Antes un rango de varios meses sumaba toda la venta contra metas que solo
+//   existian en algunos meses (Cordoba daba +13 a +18 % contra Meta 3 en ene-nov 2026).
+// - Venta sin meta: fuera del %, pero en el real del nodo; total.sinMeta la informa (Meta 1).
 // - S/K: saca las unidades de kiosco de los origenes de la regla; en esas farmacias Alimentos y
 //   Bebidas queda sin meta de unidades.
 // - Codigos viejos de farmacia (primer semestre de 2025): la venta se pasa al codigo nuevo, el
@@ -57,78 +61,109 @@ async function cumplimiento(q) {
   const sel = await D.seleccion(q, ids);
   const sinKiosco = q.sinKiosco === '1';
 
-  // Real por farmacia (codigo nuevo) y grupo. El rango se parte en OTX_DESDE (antes, OTX va a ETICOS).
-  const real = new Map();
-  const tramos = desde < objetivos.OTX_DESDE && hasta >= objetivos.OTX_DESDE
-    ? [[desde, U.sumarDias(objetivos.OTX_DESDE, -1)], [objetivos.OTX_DESDE, hasta]] : [[desde, hasta]];
-  for (const t of tramos) {
-    const x = udn.porSucursalYClase(t, sel, sinKiosco);
-    if (!x) throw errorUsuario('Cumplimiento todavía no tiene ese período. Probá de nuevo en unos minutos.', 503);
-    const antesOtx = t[0] < objetivos.OTX_DESDE;
-    const g = x.clases.map(par => { const i = objetivos.grupoDe(par); return antesOtx && i === OTX ? ETICOS : i; });
-    const nc = x.clases.length;
-    x.sucursales.forEach((suc, s) => {
-      let f = null;
-      for (let c = 0; c < nc; c++) {
-        const u = x.u[s * nc + c], v = x.v[s * nc + c];
-        if (!u && !v) continue;
-        const id = nuevo(suc);
-        if (!f) { f = real.get(id); if (!f) real.set(id, f = { u: new Float64Array(NG), v: new Float64Array(NG) }); }
-        f.u[g[c]] += u; f.v[g[c]] += v;
-      }
-    });
-  }
-
-  // Metas del rango. Con filtro de origen o canal, solo las farmacias que vendieron.
-  const m = objetivos.metas(desde, hasta);
+  // Mes por mes: real por farmacia (codigo nuevo) y grupo, y para cada meta k la meta y el real de
+  // los meses que la tienen. OTX_DESDE cae en dia 1, asi que cada mes queda de un solo lado.
+  const R = v => D.redondear(v);
+  // 21/12: una meta en 0 («-» en el Excel, ej. Meta 3 de Cordoba y Lider en feb-2026) cuenta igual
+  // que una vacia; antes sumaba el real de esas tiendas contra una meta de 0.
+  const tres = (a, k) => (a ? [a[k], a[k + 2], a[k + 4]].map(y => (Number.isNaN(y) || y === 0 ? null : y)) : [null, null, null]);
+  const acu = () => ({ mu: [null, null, null], mv: [null, null, null], bu: [0, 0, 0], bv: [0, 0, 0] });
+  const sumar = (A, mu, mv, u, v) => {
+    for (let k = 0; k < 3; k++) {
+      if (mu[k] != null) { A.mu[k] = (A.mu[k] || 0) + mu[k]; A.bu[k] += u; }
+      if (mv[k] != null) { A.mv[k] = (A.mv[k] || 0) + mv[k]; A.bv[k] += v; }
+    }
+  };
   const soloConVenta = !!(sel.origen || sel.canal);
   const pasaSuc = id => !sel.sucursal || sel.sucursal.includes(id);
-  const farms = new Set([...real.keys()].filter(pasaSuc));
-  if (!soloConVenta) for (const id of m.keys()) if (pasaSuc(id) && (nombres.size === 0 || nombres.has(id))) farms.add(id);
+  const conKioscoDe = id => sinKiosco && KIOSCO.origenes.includes((info.get(id) || {}).origen);
+  // farm -> { u, v (por grupo, todo el rango), g: [acu por grupo], t: acu de la tienda }
+  const F = new Map();
+  const farm = id => { let f = F.get(id); if (!f) F.set(id, f = { u: new Float64Array(NG), v: new Float64Array(NG), g: [], t: acu(), meta: false }); return f; };
+  for (let a = desde; a <= hasta; a = U.sumarMeses(a, 1)) {
+    const b = [U.finDeMes(a), hasta].sort()[0];
+    const x = udn.porSucursalYClase([a, b], sel, sinKiosco);
+    if (!x) throw errorUsuario('Cumplimiento todavía no tiene ese período. Probá de nuevo en unos minutos.', 503);
+    const antesOtx = a < objetivos.OTX_DESDE;
+    const gr = x.clases.map(par => { const i = objetivos.grupoDe(par); return antesOtx && i === OTX ? ETICOS : i; });
+    const nc = x.clases.length;
+    const ru = new Map(); // real del mes: farm -> { u, v } por grupo
+    x.sucursales.forEach((suc, si) => {
+      let r = null;
+      for (let c = 0; c < nc; c++) {
+        const u = x.u[si * nc + c], v = x.v[si * nc + c];
+        if (!u && !v) continue;
+        const id = nuevo(suc);
+        if (!r) { r = ru.get(id); if (!r) ru.set(id, r = { u: new Float64Array(NG), v: new Float64Array(NG) }); }
+        r.u[gr[c]] += u; r.v[gr[c]] += v;
+      }
+    });
+    const m = objetivos.metas(a, b);
+    const ids = new Set([...ru.keys()].filter(pasaSuc));
+    if (!soloConVenta) for (const id of m.keys()) if (pasaSuc(id) && (nombres.size === 0 || nombres.has(id))) ids.add(id);
+    for (const id of ids) {
+      const r = ru.get(id), me = m.get(id), f = farm(id), kio = conKioscoDe(id);
+      let tu = 0, tv = 0;
+      const tb = [[0, 0], [0, 0], [0, 0]]; // real del mes con meta de clase k (u, v), para la tienda
+      for (let i = 0; i < NG; i++) {
+        const u = r ? r.u[i] : 0, v = r ? r.v[i] : 0, gm = me && me.g[i];
+        tu += u; tv += v; f.u[i] += u; f.v[i] += v;
+        if (!gm) continue;
+        f.meta = true;
+        const mu = kio && i === KIO ? [null, null, null] : tres(gm, 0), mv = tres(gm, 1);
+        sumar(f.g[i] || (f.g[i] = acu()), mu, mv, u, v);
+        for (let k = 0; k < 3; k++) { if (mu[k] != null) tb[k][0] += u; if (mv[k] != null) tb[k][1] += v; }
+      }
+      // Tienda: sus metas de clase y, si tiene meta solo por farmacia ese mes, todo su real contra ella.
+      const mtu = me && me.total ? tres(me.total, 0) : [null, null, null], mtv = me && me.total ? tres(me.total, 1) : [null, null, null];
+      if (me && me.total) f.meta = true;
+      const gU = [0, 1, 2].map(k => { let s = null; for (let i = 0; i < NG; i++) { const A = me && me.g[i] && !(kio && i === KIO) ? tres(me.g[i], 0)[k] : null; if (A != null) s = (s || 0) + A; } return s; });
+      const gV = [0, 1, 2].map(k => { let s = null; for (let i = 0; i < NG; i++) { const A = me && me.g[i] ? tres(me.g[i], 1)[k] : null; if (A != null) s = (s || 0) + A; } return s; });
+      for (let k = 0; k < 3; k++) {
+        if (gU[k] != null || mtu[k] != null) { f.t.mu[k] = (f.t.mu[k] || 0) + (gU[k] || 0) + (mtu[k] || 0); f.t.bu[k] += mtu[k] != null ? tu : tb[k][0]; }
+        if (gV[k] != null || mtv[k] != null) { f.t.mv[k] = (f.t.mv[k] || 0) + (gV[k] || 0) + (mtv[k] || 0); f.t.bv[k] += mtv[k] != null ? tv : tb[k][1]; }
+      }
+    }
+  }
 
-  // Nodos (como el mock): _mu/_mv metas [m1, m2, m3] o null; _bu/_bv real que se compara.
-  const R = v => D.redondear(v);
-  const tres = (a, k) => { if (!a) return null; const x = [a[k], a[k + 2], a[k + 4]]; return x.every(Number.isNaN) ? null : x.map(y => (Number.isNaN(y) ? 0 : y)); };
+  // Nodos: _mu/_mv = [m1, m2, m3] (numero o null) y _bu/_bv = el real que se compara contra CADA meta
+  // (11/12: cada meta compara solo lo que la tiene; antes una que faltaba contaba como 0).
   const nodo = ({ unidades, venta, mu, mv, bu, bv }) => ({
     unidades: R(unidades), venta: R(venta),
-    obj: { unidades: mu ? R(mu[0]) : null, venta: mv ? R(mv[0]) : null },
-    var: { unidades: mu ? mu.map(x => D.variacion(bu, x)) : [null, null, null], venta: mv ? mv.map(x => D.variacion(bv, x)) : [null, null, null] },
+    obj: { unidades: mu[0] == null ? null : R(mu[0]), venta: mv[0] == null ? null : R(mv[0]) },
+    var: { unidades: mu.map((x, k) => (x == null ? null : D.variacion(bu[k], x))), venta: mv.map((x, k) => (x == null ? null : D.variacion(bv[k], x))) },
     _mu: mu, _mv: mv, _bu: bu, _bv: bv, _u: unidades, _v: venta
   });
-  const sumar = (a, b) => (a ? (b ? a.map((x, i) => x + b[i]) : a) : b);
-  function agregar(hijos, extra) {
-    let u = 0, v = 0, bu = 0, bv = 0, mu = null, mv = null;
+  function agregar(hijos) {
+    let u = 0, v = 0;
+    const A = acu();
     for (const h of hijos) {
       u += h._u; v += h._v;
-      if (h._mu) { mu = sumar(mu, h._mu); bu += h._bu; }
-      if (h._mv) { mv = sumar(mv, h._mv); bv += h._bv; }
+      for (let k = 0; k < 3; k++) {
+        if (h._mu[k] != null) { A.mu[k] = (A.mu[k] || 0) + h._mu[k]; A.bu[k] += h._bu[k]; }
+        if (h._mv[k] != null) { A.mv[k] = (A.mv[k] || 0) + h._mv[k]; A.bv[k] += h._bv[k]; }
+      }
     }
-    if (extra) { // tienda con meta solo por farmacia: todo su real contra todas sus metas
-      if (extra.mu) { mu = sumar(mu, extra.mu); bu = u; }
-      if (extra.mv) { mv = sumar(mv, extra.mv); bv = v; }
-    }
-    return nodo({ unidades: u, venta: v, mu, mv, bu, bv });
+    return nodo({ unidades: u, venta: v, ...A });
   }
 
   const lineas = [...new Set(objetivos.GRUPOS.map(g => g.linea))];
   const tiendas = [];
-  for (const id of farms) {
-    const re = real.get(id), me = m.get(id) || { g: [], total: null };
-    const conKiosco = sinKiosco && KIOSCO.origenes.includes((info.get(id) || {}).origen);
+  for (const [id, f] of F) {
     const hijos = lineas.map(L => {
       const cs = [];
       objetivos.GRUPOS.forEach((g, i) => {
         if (g.linea !== L) return;
-        const u = re ? re.u[i] : 0, v = re ? re.v[i] : 0, a = me.g[i];
-        if (!u && !v && !a) return;
-        const mu = conKiosco && i === KIO ? null : tres(a, 0);
-        cs.push(Object.assign(nodo({ unidades: u, venta: v, mu, mv: tres(a, 1), bu: u, bv: v }), { nombre: g.nombre, kiosco: !!g.kiosco }));
+        const u = f.u[i], v = f.v[i], A = f.g[i];
+        if (!u && !v && !A) return;
+        cs.push(Object.assign(nodo({ unidades: u, venta: v, ...(A || acu()) }), { nombre: g.nombre, kiosco: !!g.kiosco }));
       });
       return cs.length ? Object.assign(agregar(cs), { nombre: L, hijos: cs }) : null;
     }).filter(Boolean);
-    const extra = me.total ? { mu: tres(me.total, 0), mv: tres(me.total, 1) } : null;
+    let u = 0, v = 0;
+    for (let i = 0; i < NG; i++) { u += f.u[i]; v += f.v[i]; }
     const n = nombres.get(id), i = info.get(id) || {};
-    tiendas.push(Object.assign(agregar(hijos, extra), {
+    tiendas.push(Object.assign(nodo({ unidades: u, venta: v, ...f.t }), {
       id, nombre: (n && String(n.nombre || '').trim()) || i.nombre || id, cluster: i.cluster || null,
       zonal: z ? ventas.zonalDe(z, id) : ventas.SIN_ZONAL, hijos
     }));
@@ -138,6 +173,11 @@ async function cumplimiento(q) {
   for (const t of tiendas) (porZonal.get(t.zonal) || porZonal.set(t.zonal, []).get(t.zonal)).push(t);
   const zonales = [...porZonal].map(([nombre, ts]) => Object.assign(agregar(ts), { nombre, tiendas: ts.length, hijos: ts }));
   const total = Object.assign(agregar(zonales), { nombre: 'Total compañía', tiendas: tiendas.length });
+  // Venta sin Meta 1: queda en el real pero fuera del % (como el Gerencial, 03/12).
+  total.sinMeta = {
+    unidades: R(total._u - total._bu[0]), venta: R(total._v - total._bv[0]),
+    tiendas: tiendas.filter(t => t._mv[0] == null && t._v).map(t => ({ id: t.id, nombre: t.nombre, venta: R(t._v) }))
+  };
 
   const limpiar = x => { for (const k of ['_mu', '_mv', '_bu', '_bv', '_u', '_v']) delete x[k]; delete x.zonal; (x.hijos || []).forEach(limpiar); return x; };
   zonales.forEach(limpiar); limpiar(total);

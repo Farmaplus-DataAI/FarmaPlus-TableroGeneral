@@ -48,6 +48,8 @@
          (J0101 ETICOS... J611 VARIOS; J01033 dentro de J0104; OTX en ETICOS hasta oct 2026). Sin meta por
          clase (antes de 2026 y algunas farmacias) la tienda compara todo su real contra su meta y sus lineas
          quedan en null. + objetivos{ archivo, generado, hasta }. 400 antes de los 24 meses; 503 sin archivo.
+         21/12: mes por mes (cada meta compara la venta solo de los meses que la tienen; una meta en 0 = sin
+         meta) y total.sinMeta{ unidades, venta, tiendas[{ id, nombre, venta }] } = real sin Meta 1 (fuera del %).
 
      Resto de las pantallas (prototipos 24/11; todas aceptan los mismos filtros que /api/kpis):
      GET /api/mensual       → { anio, hasta, meses[{ mes:'AAAA-MM', venta, unidadesSK, tickets, recetas }], ytd{ venta, unidadesSK, tickets, recetas } }
