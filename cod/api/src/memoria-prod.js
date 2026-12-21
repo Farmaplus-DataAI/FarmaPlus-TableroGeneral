@@ -20,7 +20,7 @@ const { util: U } = require('./ventas');
 //   - APARTE de las otras memorias: si falla o se esta armando, el resto del tablero sigue igual.
 // Carga y actualizacion como memoria-udn.js (la llama el precalentado despues de esa, sin esperarla):
 // al arrancar, del disco; si no hay, mes por mes desde el DW; cada hora, los meses de los ultimos 7
-// dias; de noche, los ultimos 13 meses. Se relee y recien al final se reemplaza: si el DW falla a
+// dias; de noche, los ultimos 6 meses (13 una vez por mes). Se relee y recien al final se reemplaza: si el DW falla a
 // mitad, queda lo que habia. MEMORIA_PROD=no la apaga.
 
 const PRENDIDA = (process.env.MEMORIA_PROD || 'si') !== 'no';
@@ -29,7 +29,10 @@ const DIAS_REFRESCO = 7;
 const REFRESCO_MS = 60 * 60 * 1000;
 const MAESTRO_MS = 24 * 60 * 60 * 1000;
 const HORA = Number(process.env.MEMORIA_HORA || 4);
-const MESES_NOCHE = 13;
+// De noche (21/12, como el Gerencial): los ultimos MEMORIA_MESES meses (6); la primera noche de cada
+// mes (o la primera despues de un arranque sin ese dato), MESES_MES (13), para tomar correcciones
+// viejas del DW (migracion de Lider a Plex). Cada carga del DW ya relee sus ultimos dias.
+const MESES_NOCHE = Number(process.env.MEMORIA_MESES) || 6, MESES_MES = 13;
 const FORMATO = 1; // 1 (10/12): primera version (sin las farmacias administrativas, EXCLUIDAS de fuentes.js)
 const DIR = process.env.MEMORIA_PROD_DIR || path.join(__dirname, '..', 'datos', 'prod');
 const SIN_LAB = 'SIN LABORATORIO', SIN_DESC = '(sin descripción)', SIN_UDN = 'NO CATEGORIZADO', SIN_CLASE = '(sin clase)';
@@ -145,7 +148,7 @@ async function guardar(cambiados) {
       fs.renameSync(tmp, archivoMes(mes));
     }
     const cab = {
-      formato: FORMATO, desde: estado.desde, hasta: estado.hasta, actualizada: estado.actualizada, noche: estado.noche,
+      formato: FORMATO, desde: estado.desde, hasta: estado.hasta, actualizada: estado.actualizada, noche: estado.noche, mes13: estado.mes13,
       maestroLeido: estado.maestroLeido, dic, meses: [...meses.entries()].map(([mes, b]) => [mes, b.n]), maestro: [...maestro.entries()]
     };
     const tmp = path.join(DIR, 'dic.json.gz.tmp');
@@ -181,7 +184,7 @@ function cargarDeDisco() {
     }
     meses = nuevos;
     maestro = new Map(d.maestro || []);
-    Object.assign(estado, { desde: d.desde, hasta: d.hasta, actualizada: d.actualizada, noche: d.noche || null, maestroLeido: d.maestroLeido || null, lista: true });
+    Object.assign(estado, { desde: d.desde, hasta: d.hasta, actualizada: d.actualizada, noche: d.noche || null, mes13: d.mes13 || null, maestroLeido: d.maestroLeido || null, lista: true });
     console.log(`Memoria de productos: copia en disco cargada (${estado.desde} a ${estado.hasta}, ${renglones()} renglones, ${(bytes() / 1048576).toFixed(0)} MB, en ${((Date.now() - t) / 1000).toFixed(1)} s)`);
   } catch (e) {
     console.log(e.code === 'ENOENT' ? 'Memoria de productos: sin copia en disco, se arma desde el DW' : 'Memoria de productos: no se pudo leer la copia en disco: ' + e.message);
@@ -217,12 +220,13 @@ async function mantener(cerrado) {
       console.log(`Memoria de productos lista: ${desde} a ${cerrado}, ${renglones()} renglones, ${(bytes() / 1048576).toFixed(0)} MB, en ${seg()} s`);
       return;
     }
-    // 2. De noche: los ultimos MESES_NOCHE meses (el DW corrige meses hacia atras).
+    // 2. De noche: los ultimos MESES_NOCHE meses (MESES_MES una vez por mes) (el DW corrige meses hacia atras).
     const hoy = hoyLocal();
     if (enHorario() && estado.noche !== hoy) {
-      const d0 = [U.sumarMeses(cerrado.slice(0, 8) + '01', -(MESES_NOCHE - 1)), desde].sort()[1];
+      const mes = hoy.slice(0, 7), n = estado.mes13 === mes ? MESES_NOCHE : MESES_MES;
+      const d0 = [U.sumarMeses(cerrado.slice(0, 8) + '01', -(n - 1)), desde].sort()[1];
       const nuevos = await releer(d0, cerrado);
-      estado.noche = hoy;
+      estado.noche = hoy; if (n === MESES_MES) estado.mes13 = mes;
       await aplicar(nuevos, desde, cerrado);
       console.log(`Memoria de productos: refresco de noche (${d0} a ${cerrado}) en ${seg()} s (${renglones()} renglones)`);
       return;

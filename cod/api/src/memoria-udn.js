@@ -19,7 +19,7 @@ const { util: U } = require('./ventas');
 // Carga: al arrancar, del disco; si no hay, mes por mes desde el DW (~100 mil renglones y ~15 s por
 // mes, medido en el Gerencial). Actualizacion, como memoria.js (la llama el precalentado, sin
 // esperarla): los dias que falten; cada hora, los meses de los ultimos 7 dias; de noche, los ultimos
-// 13 meses. Se relee y recien al final se reemplaza: si el DW falla a mitad, queda lo que habia.
+// 6 meses (13 una vez por mes). Se relee y recien al final se reemplaza: si el DW falla a mitad, queda lo que habia.
 // MEMORIA_UDN=no la apaga.
 
 const PRENDIDA = (process.env.MEMORIA_UDN || 'si') !== 'no';
@@ -27,7 +27,10 @@ const MESES_VENTANA = 24;
 const DIAS_REFRESCO = 7;
 const REFRESCO_MS = 60 * 60 * 1000;
 const HORA = Number(process.env.MEMORIA_HORA || 4);
-const MESES_NOCHE = 13;
+// De noche (21/12, como el Gerencial): los ultimos MEMORIA_MESES meses (6); la primera noche de cada
+// mes (o la primera despues de un arranque sin ese dato), MESES_MES (13), para tomar correcciones
+// viejas del DW (migracion de Lider a Plex). Cada carga del DW ya relee sus ultimos dias.
+const MESES_NOCHE = Number(process.env.MEMORIA_MESES) || 6, MESES_MES = 13;
 const FORMATO = 1; // 1 (07/12): primera version (sin las farmacias administrativas, EXCLUIDAS de fuentes.js)
 const ARCHIVO = process.env.MEMORIA_UDN_ARCHIVO || path.join(__dirname, '..', 'datos', 'memoria-udn.bin');
 const SIN_UDN = 'NO CATEGORIZADO', SIN_CLASE = '(sin clase)'; // como el mock y el front
@@ -101,7 +104,7 @@ function guardar() {
     fs.mkdirSync(path.dirname(ARCHIVO), { recursive: true });
     const lista = [...meses.entries()].sort(([a], [b]) => a.localeCompare(b));
     const cab = Buffer.from(JSON.stringify({
-      formato: FORMATO, maestro: MAESTRO.nombre, desde: estado.desde, hasta: estado.hasta, actualizada: estado.actualizada, noche: estado.noche,
+      formato: FORMATO, maestro: MAESTRO.nombre, desde: estado.desde, hasta: estado.hasta, actualizada: estado.actualizada, noche: estado.noche, mes13: estado.mes13,
       dic, meses: lista.map(([mes, b]) => [mes, b.n])
     }));
     const largo = Buffer.alloc(4); largo.writeUInt32LE(cab.length);
@@ -135,7 +138,7 @@ function cargarDeDisco() {
       nuevos.set(mes, b);
     }
     meses = nuevos;
-    Object.assign(estado, { desde: d.desde, hasta: d.hasta, actualizada: d.actualizada, noche: d.noche || null, lista: true });
+    Object.assign(estado, { desde: d.desde, hasta: d.hasta, actualizada: d.actualizada, noche: d.noche || null, mes13: d.mes13 || null, lista: true });
     console.log(`Memoria UdN: copia en disco cargada (${estado.desde} a ${estado.hasta}, ${renglones()} renglones, ${(bytes() / 1048576).toFixed(0)} MB)`);
   } catch (e) {
     console.log(e.code === 'ENOENT' ? 'Memoria UdN: sin copia en disco, se arma desde el DW' : 'Memoria UdN: no se pudo leer la copia en disco: ' + e.message);
@@ -166,12 +169,13 @@ async function mantener(cerrado) {
       console.log(`Memoria UdN lista: ${desde} a ${cerrado}, ${renglones()} renglones, ${(bytes() / 1048576).toFixed(0)} MB, en ${seg()} s`);
       return;
     }
-    // 2. De noche: los ultimos MESES_NOCHE meses (el DW corrige meses hacia atras).
+    // 2. De noche: los ultimos MESES_NOCHE meses (MESES_MES una vez por mes) (el DW corrige meses hacia atras).
     const hoy = hoyLocal();
     if (enHorario() && estado.noche !== hoy) {
-      const d0 = [U.sumarMeses(cerrado.slice(0, 8) + '01', -(MESES_NOCHE - 1)), desde].sort()[1];
+      const mes = hoy.slice(0, 7), n = estado.mes13 === mes ? MESES_NOCHE : MESES_MES;
+      const d0 = [U.sumarMeses(cerrado.slice(0, 8) + '01', -(n - 1)), desde].sort()[1];
       const nuevos = await releer(d0, cerrado);
-      estado.noche = hoy;
+      estado.noche = hoy; if (n === MESES_MES) estado.mes13 = mes;
       aplicar(nuevos, desde, cerrado);
       console.log(`Memoria UdN: refresco de noche (${d0} a ${cerrado}) en ${seg()} s (${renglones()} renglones)`);
       return;
