@@ -5,6 +5,7 @@ const { promisify } = require('util');
 const { getPool, sql } = require('./db');
 const { MAESTRO, MAESTRO_EXTRA, base } = require('./fuentes');
 const { util: U } = require('./ventas');
+const cargas = require('./cargas');
 
 // Memoria de productos (10/12/2026), para Buscador, Productos y Laboratorio.
 //   - Renglon = dia x farmacia x origen x canal x producto, con unidades y venta. Por DIA porque los
@@ -19,14 +20,13 @@ const { util: U } = require('./ventas');
 //     maestro (dic.json.gz). Cada vez se reescriben solo los meses que cambiaron.
 //   - APARTE de las otras memorias: si falla o se esta armando, el resto del tablero sigue igual.
 // Carga y actualizacion como memoria-udn.js (la llama el precalentado despues de esa, sin esperarla):
-// al arrancar, del disco; si no hay, mes por mes desde el DW; cada hora, los meses de los ultimos 7
+// al arrancar, del disco; si no hay, mes por mes desde el DW; despues de cada carga del DW (21/12, antes cada hora), los meses de los ultimos 7
 // dias; de noche, los ultimos 6 meses (13 una vez por mes). Se relee y recien al final se reemplaza: si el DW falla a
 // mitad, queda lo que habia. MEMORIA_PROD=no la apaga.
 
 const PRENDIDA = (process.env.MEMORIA_PROD || 'si') !== 'no';
 const MESES_VENTANA = 24;
 const DIAS_REFRESCO = 7;
-const REFRESCO_MS = 60 * 60 * 1000;
 const MAESTRO_MS = 24 * 60 * 60 * 1000;
 const HORA = Number(process.env.MEMORIA_HORA || 4);
 // De noche (21/12, como el Gerencial): los ultimos MEMORIA_MESES meses (6); la primera noche de cada
@@ -148,7 +148,7 @@ async function guardar(cambiados) {
       fs.renameSync(tmp, archivoMes(mes));
     }
     const cab = {
-      formato: FORMATO, desde: estado.desde, hasta: estado.hasta, actualizada: estado.actualizada, noche: estado.noche, mes13: estado.mes13,
+      formato: FORMATO, desde: estado.desde, hasta: estado.hasta, actualizada: estado.actualizada, noche: estado.noche, mes13: estado.mes13, carga: estado.carga,
       maestroLeido: estado.maestroLeido, dic, meses: [...meses.entries()].map(([mes, b]) => [mes, b.n]), maestro: [...maestro.entries()]
     };
     const tmp = path.join(DIR, 'dic.json.gz.tmp');
@@ -184,7 +184,7 @@ function cargarDeDisco() {
     }
     meses = nuevos;
     maestro = new Map(d.maestro || []);
-    Object.assign(estado, { desde: d.desde, hasta: d.hasta, actualizada: d.actualizada, noche: d.noche || null, mes13: d.mes13 || null, maestroLeido: d.maestroLeido || null, lista: true });
+    Object.assign(estado, { desde: d.desde, hasta: d.hasta, actualizada: d.actualizada, noche: d.noche || null, mes13: d.mes13 || null, carga: d.carga || null, maestroLeido: d.maestroLeido || null, lista: true });
     console.log(`Memoria de productos: copia en disco cargada (${estado.desde} a ${estado.hasta}, ${renglones()} renglones, ${(bytes() / 1048576).toFixed(0)} MB, en ${((Date.now() - t) / 1000).toFixed(1)} s)`);
   } catch (e) {
     console.log(e.code === 'ENOENT' ? 'Memoria de productos: sin copia en disco, se arma desde el DW' : 'Memoria de productos: no se pudo leer la copia en disco: ' + e.message);
@@ -226,18 +226,21 @@ async function mantener(cerrado) {
       const mes = hoy.slice(0, 7), n = estado.mes13 === mes ? MESES_NOCHE : MESES_MES;
       const d0 = [U.sumarMeses(cerrado.slice(0, 8) + '01', -(n - 1)), desde].sort()[1];
       const nuevos = await releer(d0, cerrado);
-      estado.noche = hoy; if (n === MESES_MES) estado.mes13 = mes;
+      estado.noche = hoy; estado.carga = new Date(t0).toISOString(); if (n === MESES_MES) estado.mes13 = mes;
       await aplicar(nuevos, desde, cerrado);
       console.log(`Memoria de productos: refresco de noche (${d0} a ${cerrado}) en ${seg()} s (${renglones()} renglones)`);
       return;
     }
-    // 3. Si cerro un dia nuevo (o falta alguno) o paso una hora: los meses de esos dias, enteros.
-    const vencida = Date.now() - new Date(estado.actualizada).getTime() > REFRESCO_MS;
+    // 3. Si cerro un dia nuevo (o falta alguno) o termino una carga del DW: los meses de esos dias, enteros.
+    // 21/12: despues de cada carga del DW (cargas.js), no cada hora.
+    const vencida = cargas.pendiente(estado.carga);
     if (cerrado <= estado.hasta && !vencida) return;
     const hueco = U.sumarDias(estado.hasta, 1);
     const d0 = vencida ? [U.sumarDias(cerrado, -(DIAS_REFRESCO - 1)), hueco].sort()[0] : hueco;
-    await aplicar(await releer(d0, cerrado), desde, cerrado);
-    console.log(`Memoria de productos actualizada: ${d0.slice(0, 7)} a ${cerrado} en ${seg()} s`);
+    const nuevos = await releer(d0, cerrado);
+    if (vencida) estado.carga = new Date(t0).toISOString();
+    await aplicar(nuevos, desde, cerrado);
+    console.log(`Memoria de productos ${vencida ? 'releida tras la carga del DW' + cargas.etiqueta() : 'actualizada'}: ${d0.slice(0, 7)} a ${cerrado} en ${seg()} s`);
   } catch (e) {
     estado.error = e.message;
     console.error('Memoria de productos: no se pudo cargar / actualizar (queda lo que habia):', e.message);

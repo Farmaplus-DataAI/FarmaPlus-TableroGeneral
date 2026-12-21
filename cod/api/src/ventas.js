@@ -8,7 +8,7 @@ const { FUENTES, DIMENSION, ZONAL, FARMACIA_INFO } = require('./fuentes');
 // leerFechas, leerSucursales y zonales son las mismas consultas.
 //
 // Copia en disco (02/12/2026). Antes vivian solo en memoria: al reiniciar el contenedor, el primer
-// /api/filtros tenia que ir al DW, y si coincidia con una recarga (1, 7, 13, 19 h) el tablero quedaba
+// /api/filtros tenia que ir al DW, y si coincidia con una recarga (0, 6, 12 y 18 h) el tablero quedaba
 // esperando (visto en pre: el DW corto la consulta por un bloqueo con la carga). Ahora se guardan en
 // DIM_ARCHIVO y al arrancar se cargan de ahi. Si lo guardado esta vencido se responde con eso igual
 // y se refresca en segundo plano: nunca se espera al DW si hay algo guardado.

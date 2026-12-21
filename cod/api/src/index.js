@@ -4,6 +4,7 @@ const express = require('express');
 const { getPool } = require('./db');
 const ventas = require('./ventas');
 const memoria = require('./memoria');
+const cargas = require('./cargas');
 const dashboard = require('./dashboard');
 const recetas = require('./recetas');
 const { mensual } = require('./mensual');
@@ -58,7 +59,7 @@ const salud = { ok: null, fallo: null, error: null, probando: false };
 const iso = t => (t ? new Date(t).toISOString() : null);
 
 // Cada PRECALENTAR_MIN minutos: ultimo dia cerrado del DW y la memoria al dia. Si el DW esta
-// recargando (1, 7, 13 y 19 h) puede fallar: se sigue con lo que habia y se reintenta.
+// recargando (0, 6, 12 y 18 h, hasta ~:35) puede fallar: se sigue con lo que habia y se reintenta.
 // 02/12: si la falla es pasajera (el DW corta la consulta por un bloqueo con la carga, o no contesta)
 // se reintenta a los REINTENTO_MIN minutos, hasta REINTENTOS veces, sin esperar a la vuelta siguiente.
 const REINTENTO_MIN = 2, REINTENTOS = 3;
@@ -125,7 +126,7 @@ function ruta(fn) {
       const tarda = /timeout|time out|timed out|failed to connect|ETIMEOUT|ESOCKET/i.test(e.message);
       res.status(e.status || (tarda ? 503 : 500)).json({
         error: e.paraUsuario ? e.message
-          : tarda ? 'El Data Warehouse se está actualizando o no responde (se carga a la 1, 7, 13 y 19 h). Probá de nuevo en unos minutos.'
+          : tarda ? 'El Data Warehouse se está actualizando o no responde (se carga a las 0, 6, 12 y 18 h). Probá de nuevo en unos minutos.'
           : 'No se pudo consultar el Data Warehouse'
       });
     }
@@ -154,6 +155,7 @@ app.get('/api/estado', (req, res) => {
     recetas: recetas.resumen(),
     memoriaUdn: memoriaUdn.resumen(),
     memoriaProd: memoriaProd.resumen(),
+    cargaDW: cargas.resumen(),
     // mock: 'parcial' = el Dashboard sale del DW y el resto de las pantallas de datos
     // inventados; el pie del tablero lo avisa.
     mock: mock ? 'parcial' : false
@@ -189,8 +191,18 @@ recetas.cargarDeDisco();
 memoriaUdn.cargarDeDisco();
 memoriaProd.cargarDeDisco();
 objetivos.cargarDeDisco();
+// Log de cargas del DW (21/12, cargas.js): cada CARGA_LOG_MIN minutos se mira si termino una carga.
+// Si la memoria todavia no la releyo, se precalienta ya en lugar de esperar la vuelta siguiente.
+// Es una consulta de una fila.
+const CARGA_LOG_MIN = Number(process.env.DW_CARGA_LOG_MIN) || 5;
+async function vigilarCargas() {
+  await cargas.revisar();
+  if (!salud.probando && memoria.faltaCarga()) precalentar();
+}
 app.listen(PORT, '0.0.0.0', () => {
-  console.log(`API del Tablero General escuchando en el puerto ${PORT} (${ENTORNO}, cada ${PRECALENTAR_MIN} min${mock ? ', pantallas sin conectar con datos inventados' : ''})`);
-  precalentar();
+  console.log(`API del Tablero General escuchando en el puerto ${PORT} (${ENTORNO}, cada ${PRECALENTAR_MIN} min, cargas del DW ${cargas.USAR_LOG ? `por log cada ${CARGA_LOG_MIN} min` : 'por horario'}${mock ? ', pantallas sin conectar con datos inventados' : ''})`);
+  // Primero el log, para que el primer precalentado ya sepa cual fue la ultima carga.
+  cargas.revisar().finally(precalentar);
   setInterval(precalentar, PRECALENTAR_MIN * 60 * 1000);
+  if (cargas.USAR_LOG) setInterval(vigilarCargas, CARGA_LOG_MIN * 60 * 1000);
 });

@@ -943,7 +943,7 @@ async function api(ruta, signal) {
 const ESTADOS = {
   conectado:    { cls: 'ok',  texto: 'Conectado',    ayuda: h => h ? `Datos actualizados al ${h}.` : 'Datos actualizados.' },
   actualizando: { cls: 'act', texto: 'Actualizando', ayuda: h => `Actualizando datos.${h ? ' Mientras tanto se muestran los del ' + h + '.' : ''}` },
-  sin_conexion: { cls: 'err', texto: 'Sin conexión', ayuda: h => `La base de datos no responde en este momento (se actualiza a la 1, 7, 13 y 19 h). Se muestran los últimos datos disponibles${h ? ', del ' + h : ''}.` },
+  sin_conexion: { cls: 'err', texto: 'Sin conexión', ayuda: h => `La base de datos no responde en este momento (se actualiza a las 0, 6, 12 y 18 h). Se muestran los últimos datos disponibles${h ? ', del ' + h : ''}.` },
 };
 function pintarEstado() {
   const e = st.estado, el = $('#estado'), txt = $('#estado-txt');

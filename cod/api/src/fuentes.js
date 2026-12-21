@@ -201,4 +201,15 @@ const FARMACIA_INFO = {
 // con kiosco.
 const KIOSCO = { udn: 'ALIMENTOS Y BEBIDAS', origenes: ['Plex'] };
 
-module.exports = { FUENTES, DIMENSION, ZONAL, MAESTRO, MAESTROS, CLASE_AGRUPADA, VISTA_LIDER, RECETAS, MAESTRO_EXTRA, CLUSTER, FARMACIA_INFO, KIOSCO, EXCLUIDAS, fuera, base, FILTROS, AGREGADOS };
+// Log de cargas del DW (21/12, el mismo que usa el Gerencial desde el 10/12, propuesto por Joshe): una
+// fila por paso de cada carga, fechas en UTC. Una carga: Grupo 3 (0, 6, 12 y 18 h de Argentina) y a
+// la media hora la capa Gold (5 pasos); el ultimo carga FACT_Ventas_CCI. Su FIN con grupo
+// "Grupo 3 - Gold" ("Finalizado OK. ...") = la carga termino. Si el Grupo 3 falla, Gold se posterga
+// (SKIP) y no hay FIN. Lo lee cargas.js (una fila cada 5 min).
+const LOG_CARGAS = {
+  nombre: 'Audit.etl_log_ejecucion',
+  columnas: { id: 'log_id', proceso: 'proceso_nombre', grupo: 'grupo', estado: 'estado', fecha: 'fecha_registro', mensaje: 'resultado_mensaje' },
+  fin: { proceso: 'gold.USP_Cargar_Fact_Ventas_CCI_Incremental', grupo: 'Grupo 3 - Gold', estado: 'FIN', mensaje: 'Finalizado OK%' }
+};
+
+module.exports = { LOG_CARGAS, FUENTES, DIMENSION, ZONAL, MAESTRO, MAESTROS, CLASE_AGRUPADA, VISTA_LIDER, RECETAS, MAESTRO_EXTRA, CLUSTER, FARMACIA_INFO, KIOSCO, EXCLUIDAS, fuera, base, FILTROS, AGREGADOS };

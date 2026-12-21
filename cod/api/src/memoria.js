@@ -3,6 +3,7 @@ const path = require('path');
 const { getPool, sql } = require('./db');
 const { base, MAESTRO, KIOSCO } = require('./fuentes');
 const { util: U } = require('./ventas');
+const cargas = require('./cargas');
 
 // "Totales por dia" en memoria (01/12/2026), como el Tablero Gerencial (cod/api/src/memoria.js).
 // En vez de recorrer en el DW millones de lineas de ticket en cada pedido, el servidor guarda
@@ -20,14 +21,13 @@ const { util: U } = require('./ventas');
 // las pantallas que dependen de ella avisan que se estan cargando los datos.
 // Actualizacion (la llama el precalentado de index.js):
 //   - siempre: los dias que falten (cerro uno nuevo o el servidor estuvo parado);
-//   - cada hora: los ultimos 7 dias (el DW corrige dias recientes);
+//   - despues de cada carga del DW (21/12, cargas.js; antes cada hora): los ultimos 7 dias (el DW corrige dias recientes);
 //   - de noche (entre MEMORIA_HORA y 3 h despues): los ultimos 6 meses, 13 una vez por mes (el DW corrige meses
 //     hacia atras con la migracion de Lider a Plex).
 // Los dias releidos REEMPLAZAN a los que habia; si el DW falla a mitad, queda lo que habia.
 
 const VENTANA = process.env.MEMORIA_DESDE || '2023-01-01';
 const DIAS_REFRESCO = 7;
-const REFRESCO_MS = 60 * 60 * 1000;
 const HORA = Number(process.env.MEMORIA_HORA || 4);
 // De noche (21/12, como el Gerencial): los ultimos MEMORIA_MESES meses (6); la primera noche de cada
 // mes (o la primera despues de un arranque sin ese dato), MESES_MES (13), para tomar correcciones
@@ -123,7 +123,7 @@ function cargarDeDisco() {
     if (d.formato !== FORMATO || d.ventana !== VENTANA) { console.log('Memoria: copia en disco de otro formato o ventana, se descarta'); return; }
     for (const k of Object.keys(dic)) for (const v of d.dic[k]) codigo(k, v);
     dias = new Map(d.dias);
-    Object.assign(estado, { desde: d.desde, hasta: d.hasta, actualizada: d.actualizada, noche: d.noche || null, mes13: d.mes13 || null, lista: true });
+    Object.assign(estado, { desde: d.desde, hasta: d.hasta, actualizada: d.actualizada, noche: d.noche || null, mes13: d.mes13 || null, carga: d.carga || null, lista: true });
     console.log(`Memoria: copia en disco cargada (${estado.desde} a ${estado.hasta}, ${filas()} filas)`);
   } catch (e) {
     console.log(e.code === 'ENOENT' ? 'Memoria: sin copia en disco, se arma desde el DW' : 'Memoria: no se pudo leer la copia en disco: ' + e.message);
@@ -170,17 +170,20 @@ async function mantener(cerrado) {
       const mes = hoy.slice(0, 7), n = estado.mes13 === mes ? MESES_NOCHE : MESES_MES;
       const d0 = U.sumarMeses(cerrado.slice(0, 8) + '01', -(n - 1));
       const nuevos = await releer(d0, cerrado);
-      estado.noche = hoy; if (n === MESES_MES) estado.mes13 = mes;
+      estado.noche = hoy; estado.carga = new Date(t0).toISOString(); if (n === MESES_MES) estado.mes13 = mes;
       aplicar(nuevos, cerrado);
       console.log(`Memoria: refresco de noche (${d0} a ${cerrado}) en ${seg()} s`);
       return;
     }
-    const vencida = Date.now() - new Date(estado.actualizada).getTime() > REFRESCO_MS;
+    // 21/12: despues de cada carga del DW (cargas.js), no cada hora.
+    const vencida = cargas.pendiente(estado.carga);
     if (cerrado <= estado.hasta && !vencida) return;
     const hueco = U.sumarDias(estado.hasta, 1);
     const d0 = vencida ? [U.sumarDias(cerrado, -(DIAS_REFRESCO - 1)), hueco].sort()[0] : hueco;
-    aplicar(await leerRango(d0, cerrado), cerrado);
-    console.log(`Memoria actualizada: ${d0} a ${cerrado} en ${seg()} s (${filas()} filas)`);
+    const nuevos = await leerRango(d0, cerrado);
+    if (vencida) estado.carga = new Date(t0).toISOString();
+    aplicar(nuevos, cerrado);
+    console.log(`Memoria ${vencida ? 'releida tras la carga del DW' + cargas.etiqueta() : 'actualizada'}: ${d0} a ${cerrado} en ${seg()} s (${filas()} filas)`);
   } catch (e) {
     estado.error = e.message;
     console.error('Memoria: no se pudo cargar / actualizar (queda lo que habia):', e.message);
@@ -256,4 +259,6 @@ function valores(d0, d1) {
 const lista = () => estado.lista;
 const resumen = () => ({ lista: estado.lista, desde: estado.desde, hasta: estado.hasta, actualizada: estado.actualizada, cargando: estado.cargando, progreso: estado.progreso, error: estado.error });
 
-module.exports = { cargarDeDisco, mantener, cubre, filtro, sinKiosco, delDia, total, porSucursal, valores, lista, resumen };
+const faltaCarga = () => estado.lista && cargas.pendiente(estado.carga);
+
+module.exports = { faltaCarga, cargarDeDisco, mantener, cubre, filtro, sinKiosco, delDia, total, porSucursal, valores, lista, resumen };
